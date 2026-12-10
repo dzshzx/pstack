@@ -4,13 +4,13 @@ Read this file once per session, before the first spawn. `<harness>` is the fold
 
 ## Setup
 
-The agent types live in `<harness>/codex/agents/`. Codex loads them from `~/.codex/agents/` at session start, so link each file there once:
+The agent types live in `<harness>/codex/agents/`. Codex loads them from `~/.codex/agents/` at session start. It skips symlinks there, so copy each file, and copy again after pstack updates:
 
 ```bash
-ln -sf <harness>/codex/agents/*.toml ~/.codex/agents/
+cp <harness>/codex/agents/*.toml ~/.codex/agents/
 ```
 
-If the `agent_type` list on `spawn_agent` has no `pstack-*` roles, the link is missing. Tell the user to run the line above. Do not substitute `default`.
+If the `agent_type` list on `spawn_agent` has no `pstack-*` roles, the copy is missing. Tell the user to run the line above. Do not substitute `default`.
 
 ## Roles
 
