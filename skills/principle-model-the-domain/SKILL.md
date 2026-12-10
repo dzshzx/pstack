@@ -1,6 +1,6 @@
 ---
 name: principle-model-the-domain
-description: "Apply when writing stateful logic, or when code branches a lot or repeats a shape assumption across files."
+description: "工程原则：分支散落或多布尔值同步时，用状态机、判别联合或表结构对领域建模"
 disable-model-invocation: true
 ---
 

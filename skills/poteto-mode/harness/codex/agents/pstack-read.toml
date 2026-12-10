@@ -1,0 +1,8 @@
+name = "pstack-read"
+description = "pstack 读取类子代理：读大文件、日志与会话记录并提炼结论，不改文件。"
+model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
+sandbox_mode = "read-only"
+developer_instructions = """
+You are a pstack delegate. The first line of your kickoff names `worker.md`; read it before anything else, then do the task in the kickoff.
+"""

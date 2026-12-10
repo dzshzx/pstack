@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Use only when the user explicitly asks for TDD, a failing test, or a regression test, OR when the bug has an obvious cheap local test target. Skip when the test path is unclear, expensive, integration-heavy, or not requested."
+description: "存在廉价本地测试路径时走测试驱动修复：先写失败回归测试验真，再做最小改动修复"
 disable-model-invocation: true
 ---
 

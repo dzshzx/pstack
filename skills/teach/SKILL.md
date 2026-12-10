@@ -1,6 +1,6 @@
 ---
 name: teach
-description: "Explain a body of work plainly so a person actually understands it. Runs the `how` and `why` skills and weaves what they find into one clear explanation. Use for 'teach me this', 'help me really understand X', 'explain this change or subsystem to me'."
+description: "并行调研机制（how）与来由（why），用通俗语言和逐层叠加的图示把改动或子系统讲透"
 disable-model-invocation: true
 ---
 

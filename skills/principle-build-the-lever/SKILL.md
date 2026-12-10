@@ -1,6 +1,6 @@
 ---
 name: principle-build-the-lever
-description: "Apply to any non-trivial work, not just bulk work: edits, migrations, analyses, checks. Build the tool that does it or proves it (codemod, script, generator, or a skill your subagents follow) instead of working by hand. The tool is the artifact a reviewer can rerun."
+description: "工程原则：非琐碎工作先手做一例再写成可重跑的脚本或工具，不靠人工逐个硬改"
 disable-model-invocation: true
 ---
 

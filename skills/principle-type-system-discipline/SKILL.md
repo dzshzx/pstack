@@ -1,6 +1,6 @@
 ---
 name: principle-type-system-discipline
-description: "Apply when designing types, reviewing a function signature, or writing code in any statically-typed language. Make illegal states unrepresentable, brand semantic primitives, parse external data at boundaries, exhaust variants, derive from authoritative schemas."
+description: "工程原则：用类型系统让非法状态不可表示，同原语异语义加品牌类型并在边界解析"
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: principle-make-operations-idempotent
-description: "Apply when designing commands, lifecycle steps, or processing loops that run amid crashes, restarts, and retries. Converge to the same end state regardless of partial prior runs."
+description: "工程原则：按当前实际状态与目标的差值收敛，保证中断后重跑多少次都落到同一终态"
 disable-model-invocation: true
 ---
 

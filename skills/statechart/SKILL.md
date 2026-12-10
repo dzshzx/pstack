@@ -1,6 +1,6 @@
 ---
 name: statechart
-description: "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart."
+description: "检验 TLA+ 模型或 Lean 4 证明并画成 Mermaid 图，标出最短反例或未证缺口"
 disable-model-invocation: true
 ---
 

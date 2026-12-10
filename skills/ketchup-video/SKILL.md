@@ -1,6 +1,6 @@
 ---
 name: ketchup-video
-description: "Catch the user up like /ketchup, with a short subtitled video of slides for what happened and the waiting calls as text under it. Use for /ketchup-video."
+description: "将自你上条消息以来的进展渲染成带字幕的幻灯片短视频，下方附待拍板事项清单"
 disable-model-invocation: true
 ---
 

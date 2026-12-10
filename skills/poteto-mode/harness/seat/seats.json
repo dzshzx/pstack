@@ -1,0 +1,31 @@
+{
+  "seats": {
+    "codex-sol-high": { "tool": "codex", "model": "gpt-6.2-sol", "effort": "high" },
+    "codex-astra-high": { "tool": "codex", "model": "gpt-6.2-astra", "effort": "high" },
+    "claude-opus-medium": { "tool": "claude", "model": "opus", "effort": "medium" },
+    "claude-opus-high": { "tool": "claude", "model": "opus", "effort": "high" },
+    "claude-fable-low": { "tool": "claude", "model": "fable", "effort": "low" },
+    "agy-hydrogen-high": { "tool": "agy", "model": "gemini-4-hydrogen-high", "effort": "high" }
+  },
+  "fallback": {
+    "claude-code": {
+      "codex-sol-high": ["agy-hydrogen-high"],
+      "codex-astra-high": ["agy-hydrogen-high"]
+    },
+    "codex": {
+      "claude-opus-medium": ["agy-hydrogen-high"],
+      "claude-opus-high": ["agy-hydrogen-high"],
+      "claude-fable-low": ["agy-hydrogen-high"]
+    },
+    "antigravity": {
+      "codex-sol-high": ["claude-opus-medium"],
+      "codex-astra-high": ["claude-opus-high"],
+      "claude-fable-low": ["codex-sol-high"]
+    }
+  },
+  "native": {
+    "claude-code": "pstack-panel-alt",
+    "codex": "pstack-panel-alt",
+    "antigravity": "pstack-implement"
+  }
+}

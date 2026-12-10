@@ -1,6 +1,6 @@
 ---
 name: principle-experience-first
-description: "Apply when product, UX, or feature-scope tradeoffs come up. Choose user delight over implementation convenience; ship fewer polished features over more rough ones."
+description: "工程原则：实现省事与使用者（用户、调用方或维护者）体验冲突时选体验，少而精"
 disable-model-invocation: true
 ---
 

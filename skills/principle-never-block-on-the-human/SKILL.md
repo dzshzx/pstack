@@ -1,6 +1,6 @@
 ---
 name: principle-never-block-on-the-human
-description: "Apply when tempted to ask 'should I do X?' on reversible work."
+description: "工程原则：可逆工作直接做完拿结果说话，仅在不可逆外部动作前停下确认"
 disable-model-invocation: true
 ---
 

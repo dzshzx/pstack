@@ -1,6 +1,6 @@
 ---
 name: reframe
-description: "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe."
+description: "提炼你所做之事的专业术语与邻近领域同构解法（核实真实出处），并重写需求描述"
 disable-model-invocation: true
 ---
 

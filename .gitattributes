@@ -1,0 +1,2 @@
+# 合并上游时 SKILL.md 走 tools/forkmerge 驱动（保留中文 description），用法见 FORK.md。
+skills/*/SKILL.md merge=pstack-skill

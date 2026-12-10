@@ -1,6 +1,6 @@
 ---
 name: principle-boundary-discipline
-description: "Apply when wiring validation, error handling, or framework adapters. Concentrate guards at system boundaries (CLI, config, network, external APIs); trust internal types and keep business logic in pure functions."
+description: "工程原则：把校验、解析与错误处理集中在系统边界，内部信任类型并保持纯函数逻辑"
 disable-model-invocation: true
 ---
 
