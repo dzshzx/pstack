@@ -2,7 +2,11 @@
 name: pstack-panel-alt
 description: pstack 评审小组第三席（跟随主会话模型）。
 tools:
-  - read_file edit_file write_file run_command send_message
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - send_message
 subagent: true
 mainAgent: false
 model: inherit

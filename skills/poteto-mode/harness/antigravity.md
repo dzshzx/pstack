@@ -10,6 +10,8 @@ The agent types live in `<harness>/antigravity/agents/`. Antigravity loads them 
 ln -sf <harness>/antigravity/agents/*.md ~/.gemini/config/agents/
 ```
 
+These files inherit your rules, skills, MCP servers, and hooks. To trim a delegate's context with `inheritCustomizations: false` and `excludeDefaultComponents: true`, install a copy with those keys and list your own `hooks:` in it, since such a delegate no longer runs the main session's hooks. Keep `model` and `tools` as they are here.
+
 If `invoke_subagent` cannot find a `pstack-*` type, the link is missing. Tell the user to run the line above. Do not substitute `self`.
 
 ## Roles
