@@ -1,7 +1,6 @@
 ---
 name: technical-writing
 description: "按四层英文技术写作规范（Diátaxis + Google + STE + Global English）撰写或审校文档与 PR"
-disable-model-invocation: true
 ---
 
 # Technical writing

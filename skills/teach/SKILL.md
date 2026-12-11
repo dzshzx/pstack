@@ -1,7 +1,6 @@
 ---
 name: teach
 description: "并行调研机制（how）与来由（why），用通俗语言和逐层叠加的图示把改动或子系统讲透"
-disable-model-invocation: true
 ---
 
 # Teach

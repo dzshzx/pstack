@@ -1,7 +1,6 @@
 ---
 name: correct
 description: "聚类仓库内代理反复犯的错，按架构、类型、检查器、测试到文档的优先级逐类根治"
-disable-model-invocation: true
 ---
 
 # Correct

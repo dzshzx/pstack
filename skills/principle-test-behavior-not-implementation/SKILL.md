@@ -1,7 +1,6 @@
 ---
 name: principle-test-behavior-not-implementation
 description: "工程原则：测试只断言外部可观测行为，确保行为坏必挂、仅改内部实现仍通过"
-disable-model-invocation: true
 ---
 
 # Test Behavior, Not Implementation

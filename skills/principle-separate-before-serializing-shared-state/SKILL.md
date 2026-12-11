@@ -1,7 +1,6 @@
 ---
 name: principle-separate-before-serializing-shared-state
 description: "工程原则：并发写入前先拆成各自独立文件或分支再合并读取，真共享不变量才加结构锁"
-disable-model-invocation: true
 ---
 
 # Separate Before Serializing Shared State

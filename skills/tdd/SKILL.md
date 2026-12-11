@@ -1,7 +1,6 @@
 ---
 name: tdd
 description: "存在廉价本地测试路径时走测试驱动修复：先写失败回归测试验真，再做最小改动修复"
-disable-model-invocation: true
 ---
 
 # TDD Bug Fix

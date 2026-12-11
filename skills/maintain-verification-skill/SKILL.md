@@ -1,7 +1,6 @@
 ---
 name: maintain-verification-skill
 description: "对照源码与实机运行巡检项目的验收技能和功能地图，修正文档漂移并揪出真回归"
-disable-model-invocation: true
 ---
 
 # Maintain a verification skill

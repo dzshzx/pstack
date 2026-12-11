@@ -1,7 +1,6 @@
 ---
 name: why
 description: "翻查提交历史与 PR 讨论还原设计初衷、取舍与阈值来源，严格区分史实与推断"
-disable-model-invocation: true
 ---
 
 # Why

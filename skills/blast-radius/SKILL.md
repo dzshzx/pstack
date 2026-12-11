@@ -1,7 +1,6 @@
 ---
 name: blast-radius
 description: "排查改动在 diff 之外的跨模块爆炸半径，并用可运行代码实证核心安全前提"
-disable-model-invocation: true
 ---
 
 # Blast radius

@@ -1,7 +1,6 @@
 ---
 name: reflect
 description: "复盘当前对话中半年后仍成立的经验教训，提议并经确认后落实到对应技能文件"
-disable-model-invocation: true
 ---
 
 # Reflect

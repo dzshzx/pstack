@@ -1,7 +1,6 @@
 ---
 name: principle-minimize-reader-load
 description: "工程原则：压缩读者追代码要跳的层数与脑中可变状态，内联单调用方包装层"
-disable-model-invocation: true
 ---
 
 # Minimize Reader Load

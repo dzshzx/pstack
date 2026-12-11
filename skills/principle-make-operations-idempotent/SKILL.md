@@ -1,7 +1,6 @@
 ---
 name: principle-make-operations-idempotent
 description: "工程原则：按当前实际状态与目标的差值收敛，保证中断后重跑多少次都落到同一终态"
-disable-model-invocation: true
 ---
 
 # Make Operations Idempotent

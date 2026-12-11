@@ -1,7 +1,6 @@
 ---
 name: principle-redesign-from-first-principles
 description: "工程原则：合入新需求时不打补丁硬塞，按假如第一天就有该需求来重塑设计"
-disable-model-invocation: true
 ---
 
 # Redesign From First Principles

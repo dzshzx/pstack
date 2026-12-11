@@ -1,7 +1,6 @@
 ---
 name: architect
 description: "写代码前先对比两套跨模块类型、签名与边界设计，选定骨架并在实现中把关"
-disable-model-invocation: true
 ---
 
 # Architect

@@ -1,7 +1,6 @@
 ---
 name: principle-explain-the-number
 description: "工程原则：采信性能或评测数字前先查清限制器与波动范围，排除测错对象的可能"
-disable-model-invocation: true
 ---
 
 # Explain the Number

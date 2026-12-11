@@ -1,7 +1,6 @@
 ---
 name: principle-type-system-discipline
 description: "工程原则：用类型系统让非法状态不可表示，同原语异语义加品牌类型并在边界解析"
-disable-model-invocation: true
 ---
 
 # Type System Discipline

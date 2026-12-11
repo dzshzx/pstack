@@ -1,7 +1,6 @@
 ---
 name: sharpen
 description: "不直接干活，按顶尖专家视角补齐原始材料、方法与外部验真标准，把提示词改得更深"
-disable-model-invocation: true
 ---
 
 I want a deeper version of this task, not a bigger one. Before rewriting it, do four things:

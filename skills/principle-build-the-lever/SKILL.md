@@ -1,7 +1,6 @@
 ---
 name: principle-build-the-lever
 description: "工程原则：非琐碎工作先手做一例再写成可重跑的脚本或工具，不靠人工逐个硬改"
-disable-model-invocation: true
 ---
 
 # Build the Lever

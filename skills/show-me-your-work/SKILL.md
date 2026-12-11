@@ -1,7 +1,6 @@
 ---
 name: show-me-your-work
 description: "为长任务或无人值守运行维护可审阅的 TSV 决策证据日志，并在交工前跨模型核验"
-disable-model-invocation: true
 ---
 
 # Show me your work

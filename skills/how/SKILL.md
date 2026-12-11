@@ -1,7 +1,6 @@
 ---
 name: how
 description: "派只读子代理梳理子系统现行架构、运行流程与模块归属（查历史来由用 /why）"
-disable-model-invocation: true
 ---
 
 # How

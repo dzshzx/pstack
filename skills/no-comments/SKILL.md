@@ -1,7 +1,6 @@
 ---
 name: no-comments
 description: "派独立子代理严审并清理冗余注释与抑制标记，将约束性注释转化为类型或检查"
-disable-model-invocation: true
 ---
 
 # No comments

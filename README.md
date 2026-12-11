@@ -79,7 +79,7 @@ Skills that spawn subagents point to the Subagents section of `poteto-mode` to p
 
 Many skills were written for one harness. They've been rewritten for Claude Code, Codex, and Antigravity, with one file per harness under [`skills/poteto-mode/harness/`](./skills/poteto-mode/harness/).
 
-Codex ignores the `disable-model-invocation: true` mark that keeps most pstack skills from running unless you call them. So each marked skill also gets an `agents/openai.yaml` that tells Codex the same thing. The skill stays out of Codex's startup prompt, and `$skill` still runs it. ([#26](https://github.com/backnotprop/pstack/issues/26))
+Most pstack skills are meant to run only when you name them. This fork drops `disable-model-invocation: true` from their frontmatter, because that mark hides a skill from Claude Code entirely: through the Agent SDK or `claude -p`, Claude can't load a skill you name mid-message if it was never told the skill exists. Each of these skills keeps an `agents/openai.yaml` that keeps it out of Codex's startup prompt while `$skill` still runs it ([#26](https://github.com/backnotprop/pstack/issues/26)). For Claude Code, list them by name only with the `skillOverrides` setting set to `"name-only"`. [FORK.md](./FORK.md) has the details.
 
 The mirror also carries two community fixes that aren't upstream yet:
 

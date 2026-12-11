@@ -2,7 +2,6 @@
 name: typescript-best-practices
 description: "TypeScript 类型与边界实践：可辨识联合、品牌类型、边界解析、穷尽检查与禁无校验断言"
 paths: ["**/*.ts", "**/*.tsx"]
-disable-model-invocation: true
 ---
 
 # TypeScript best practices

@@ -1,7 +1,6 @@
 ---
 name: principle-laziness-protocol
 description: "工程原则：优先删代码与做最小改动，收敛重复判断，不叠多余抽象层"
-disable-model-invocation: true
 ---
 
 # Laziness Protocol

@@ -1,7 +1,6 @@
 ---
 name: pstack-swarm
 description: "将任务按分片或赛马并发派给多个后台子代理执行，校验结果后汇总成单份报告"
-disable-model-invocation: true
 ---
 
 # Swarm

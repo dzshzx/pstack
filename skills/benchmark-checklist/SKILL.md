@@ -1,7 +1,6 @@
 ---
 name: benchmark-checklist
 description: "性能数据七问核验：排查瓶颈、调优对齐、物理上限、错误率、交替复测与端到端占比"
-disable-model-invocation: true
 ---
 
 # Benchmark checklist

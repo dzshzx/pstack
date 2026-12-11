@@ -1,7 +1,6 @@
 ---
 name: ketchup-video
 description: "将自你上条消息以来的进展渲染成带字幕的幻灯片短视频，下方附待拍板事项清单"
-disable-model-invocation: true
 ---
 
 # Ketchup video

@@ -1,7 +1,6 @@
 ---
 name: arena
 description: "同题多路并行实现，按评分表选最佳基底并手工嫁接其余方案亮点"
-disable-model-invocation: true
 ---
 
 # Arena

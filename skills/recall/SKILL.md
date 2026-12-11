@@ -1,7 +1,6 @@
 ---
 name: recall
 description: "跨近期对话记录、Git 与工单恢复某个主题的上下文，输出带状态标签的现状简报"
-disable-model-invocation: true
 ---
 
 # Recall

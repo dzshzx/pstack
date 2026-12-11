@@ -1,7 +1,6 @@
 ---
 name: ketchup
 description: "简短图文汇总自你上条消息以来的进展，并列全所有待你拍板事项及决策依据"
-disable-model-invocation: true
 ---
 
 # Ketchup

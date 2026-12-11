@@ -1,7 +1,6 @@
 ---
 name: create-verification-skill
 description: "扫描项目生成驱动真实界面或命令行的项目级验收技能与用户视角功能地图"
-disable-model-invocation: true
 ---
 
 # Create a verification skill

@@ -1,7 +1,6 @@
 ---
 name: principle-fix-root-causes
 description: "工程原则：顺着症状追到系统第一次做错决定的根因处修复并扫同类问题，不用兜底判断掩盖"
-disable-model-invocation: true
 ---
 
 # Fix Root Causes

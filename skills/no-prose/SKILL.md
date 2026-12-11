@@ -1,7 +1,6 @@
 ---
 name: no-prose
 description: "审计规则与技能文档，将可机械检查的条文转为代码或自动检查，并用盲测消融删减空话"
-disable-model-invocation: true
 ---
 
 # No prose

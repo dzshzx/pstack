@@ -1,7 +1,6 @@
 ---
 name: poteto-help
 description: "pstack 使用向导：根据当前任务推荐合适的技能或剧本，并给出可直接发送的提示词"
-disable-model-invocation: true
 ---
 
 # Poteto help

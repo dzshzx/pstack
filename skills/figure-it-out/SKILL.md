@@ -1,7 +1,6 @@
 ---
 name: figure-it-out
 description: "为无现成模板的大迁移或长任务量身设计可证伪判据、实验循环与审计方案并执行"
-disable-model-invocation: true
 ---
 
 # Figure it out

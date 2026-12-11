@@ -1,7 +1,6 @@
 ---
 name: interrogate
 description: "派多路子代理对抗式找茬搞崩当前改动或设计，仅保留经实际运行证实的缺陷"
-disable-model-invocation: true
 ---
 
 # Interrogate

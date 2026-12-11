@@ -1,7 +1,6 @@
 ---
 name: unslop
 description: "按 30 余条固定规则剔除英文文本中的 AI 套话、空洞修辞与模板化句式"
-disable-model-invocation: true
 ---
 
 # Unslop

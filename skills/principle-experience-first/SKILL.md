@@ -1,7 +1,6 @@
 ---
 name: principle-experience-first
 description: "工程原则：实现省事与使用者（用户、调用方或维护者）体验冲突时选体验，少而精"
-disable-model-invocation: true
 ---
 
 # Experience First

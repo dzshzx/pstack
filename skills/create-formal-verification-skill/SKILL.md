@@ -1,7 +1,6 @@
 ---
 name: create-formal-verification-skill
 description: "针对竞态、状态机或高危不变量建立形式化验证（如 TLA+），并生成项目级回归技能"
-disable-model-invocation: true
 ---
 
 # Create a formal verification skill

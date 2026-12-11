@@ -1,7 +1,6 @@
 ---
 name: principle-foundational-thinking
 description: "工程原则：写逻辑前先定准核心数据结构与并发共享边界，脚手架与测试先行"
-disable-model-invocation: true
 ---
 
 # Foundational Thinking

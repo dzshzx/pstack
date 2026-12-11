@@ -1,7 +1,6 @@
 ---
 name: automate-me
 description: "从近期对话历史提炼你的工作习惯与偏好，生成或更新个人专属 -mode 技能"
-disable-model-invocation: true
 ---
 
 # Automate me

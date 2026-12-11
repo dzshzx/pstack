@@ -1,7 +1,6 @@
 ---
 name: principle-subtract-before-you-add
 description: "工程原则：加功能或重构前先删死代码、冗余校验与空壳引用，在精简底座上动工"
-disable-model-invocation: true
 ---
 
 # Subtract Before You Add

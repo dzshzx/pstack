@@ -1,7 +1,6 @@
 ---
 name: principle-sequence-verifiable-units
 description: "工程原则：多步改造拆成每步可独立跑绿的小单元，先失败测试再修复、先减法再改形状"
-disable-model-invocation: true
 ---
 
 # Sequence work into verifiable units

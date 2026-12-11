@@ -1,7 +1,6 @@
 ---
 name: maintain-formal-verification-skill
 description: "代码变更后同步更新项目的形式化验证模型，区分验证模型漂移与新增代码缺陷"
-disable-model-invocation: true
 ---
 
 # Maintain a formal verification skill
