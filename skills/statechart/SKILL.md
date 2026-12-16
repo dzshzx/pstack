@@ -1,6 +1,7 @@
 ---
 name: statechart
 description: "检验 TLA+ 模型或 Lean 4 证明并画成 Mermaid 图，标出最短反例或未证缺口"
+disable-model-invocation: true
 ---
 
 # Statechart

@@ -1,6 +1,7 @@
 ---
 name: principle-outcome-oriented-execution
 description: "工程原则：分阶段重写时直奔目标架构，不为维持中间态平滑而写一次性兼容代码"
+disable-model-invocation: true
 ---
 
 # Outcome-Oriented Execution

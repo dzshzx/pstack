@@ -1,6 +1,7 @@
 ---
 name: poteto-mode
 description: "Poteto 严谨工程总控模式：按 22 套内置剧本调度设计、并行子代理、实证验收与文风去噪"
+disable-model-invocation: true
 icon: crown
 color: yellow
 ---
