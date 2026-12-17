@@ -11,11 +11,11 @@
 
 ## 合并上游
 
-dotfiles 每日升级的 `skill-forks-sync` 用 GitHub 的同步 fork 接口合并上游，没有冲突时自动完成。接口返回冲突（HTTP 409）时在本地合并：
+没有冲突时可用 GitHub 的同步 fork 功能合并上游；有冲突时在仓库根目录本地合并：
 
 ```sh
-git -C ~/workspace/pstack fetch upstream
-git -C ~/workspace/pstack -c merge.pstack-skill.driver='go -C tools/forkmerge run . %O %A %B %L %P' merge upstream/main
+git fetch upstream
+git -c merge.pstack-skill.driver='go -C tools/forkmerge run . %O %A %B %L %P' merge upstream/main
 ```
 
 `.gitattributes` 让 `skills/*/SKILL.md` 走 `tools/forkmerge`：description 一律保留中文，其余内容照常三方合并。上游改了某个 description 时，驱动会打印上游的新写法，按它核对中文简介要不要跟着改。
@@ -26,8 +26,6 @@ git -C ~/workspace/pstack -c merge.pstack-skill.driver='go -C tools/forkmerge ru
 - 上游新增的 Cursor、Pi、OpenCode 内容直接删掉；新增的「用某某模型派子代理」改为派 harness 里的角色，不在正文写模型名。
 - 上游新增技能时补一行中文 description，并运行 `python3 mirror-assets/codex-policy.py` 同步 `agents/openai.yaml`。
 - 本仓已删的文件（`.cursor-plugin/`、`automations/`、`docs/harness/`、`agents/poteto-agent.md`）上游再改时保持删除：`git rm` 掉冲突文件。
-
-按上游 2026-10-12 至 12-10 的 89 个提交模拟，会和本仓改动冲突的提交落在 12 天里（约每周 1.4 次需要本地合并）；驱动消掉其中 description 的冲突，冲突文件次数从 42 降到 34，剩下的多是本仓改写过的 Cursor 相关正文与已删文件。
 
 合并后跑：
 
