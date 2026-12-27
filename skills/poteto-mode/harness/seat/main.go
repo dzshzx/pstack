@@ -245,38 +245,22 @@ var standardSystemBinDirs = []string{
 	"/usr/local/sbin",
 }
 
-type binSet struct {
-	resolved map[string]struct{}
-	fallback map[string]struct{}
+type binKey struct {
+	path     string
+	resolved bool
 }
 
-func newBinSet() *binSet {
-	return &binSet{
-		resolved: make(map[string]struct{}),
-		fallback: make(map[string]struct{}),
+func addSysDir(dirs map[string]struct{}, p string) {
+	dirs[filepath.Clean(p)] = struct{}{}
+	if resolved, err := filepath.EvalSymlinks(p); err == nil && resolved != "" {
+		dirs[filepath.Clean(resolved)] = struct{}{}
 	}
-}
-
-func (b *binSet) len() int {
-	return len(b.resolved) + len(b.fallback)
-}
-
-func (b *binSet) contains(canon string, resolved bool) bool {
-	if resolved {
-		_, ok := b.resolved[canon]
-		return ok
-	}
-	_, ok := b.fallback[canon]
-	return ok
 }
 
 func systemBinDirSet() map[string]struct{} {
 	dirs := make(map[string]struct{}, len(standardSystemBinDirs)*2)
 	for _, d := range standardSystemBinDirs {
-		dirs[d] = struct{}{}
-		if resolved, err := filepath.EvalSymlinks(d); err == nil && resolved != "" {
-			dirs[filepath.Clean(resolved)] = struct{}{}
-		}
+		addSysDir(dirs, d)
 	}
 	return dirs
 }
@@ -297,13 +281,6 @@ type pathResolver struct {
 	getwd func() (string, error)
 }
 
-func (r pathResolver) getwdFunc() func() (string, error) {
-	if r.getwd != nil {
-		return r.getwd
-	}
-	return os.Getwd
-}
-
 // anchorRaw 将相对 raw 经 cwd（空或相对时结合 getwd）锚定为绝对原始路径；
 // 全程使用 joinRaw 而非 filepath.Abs/filepath.Join，避免提前词法折叠 <symlink>/..。
 // 当 raw 为空，或相对路径需要 getwd 但其失败或返回非绝对路径时返回 ("", false)（fail-closed）。
@@ -315,24 +292,29 @@ func (r pathResolver) anchorRaw(raw, cwd string) (string, bool) {
 		return raw, true
 	}
 	base := cwd
-	if base == "" {
-		wd, err := r.getwdFunc()()
+	if !filepath.IsAbs(base) {
+		getwd := r.getwd
+		if getwd == nil {
+			getwd = os.Getwd
+		}
+		wd, err := getwd()
 		if err != nil || !filepath.IsAbs(wd) {
 			return "", false
 		}
-		base = wd
-	} else if !filepath.IsAbs(base) {
-		wd, err := r.getwdFunc()()
-		if err != nil || !filepath.IsAbs(wd) {
-			return "", false
+		if base == "" {
+			base = wd
+		} else {
+			base = joinRaw(wd, base)
 		}
-		base = joinRaw(wd, base)
 	}
 	return joinRaw(base, raw), true
 }
 
 func hasDotDotSegment(p string) bool {
-	for _, seg := range strings.Split(filepath.ToSlash(p), "/") {
+	if !strings.Contains(p, "..") {
+		return false
+	}
+	for seg := range strings.SplitSeq(filepath.ToSlash(p), "/") {
 		if seg == ".." {
 			return true
 		}
@@ -354,15 +336,33 @@ func canonicalAnchored(probe string) (string, bool) {
 	return filepath.Clean(probe), false
 }
 
+type resolvedPath struct {
+	probe    string
+	canon    string
+	resolved bool
+}
+
+func (r pathResolver) resolve(raw, cwd string) (resolvedPath, bool) {
+	probe, ok := r.anchorRaw(raw, cwd)
+	if !ok {
+		return resolvedPath{}, false
+	}
+	canon, resolved := canonicalAnchored(probe)
+	if canon == "" {
+		return resolvedPath{}, false
+	}
+	return resolvedPath{probe: probe, canon: canon, resolved: resolved}, true
+}
+
 // canonicalPath 优先按 POSIX 语义对未词法清理的原始路径调用 EvalSymlinks，
 // 仅在 EvalSymlinks 失败时回退 filepath.Clean，避免提前折叠 <symlink>/..；
 // 无法锚定为绝对路径时返回 ("", false)。
 func (r pathResolver) canonicalPath(raw, cwd string) (string, bool) {
-	probe, ok := r.anchorRaw(raw, cwd)
+	p, ok := r.resolve(raw, cwd)
 	if !ok {
 		return "", false
 	}
-	return canonicalAnchored(probe)
+	return p.canon, p.resolved
 }
 
 func isProtectedDir(clean string, sysDirs map[string]struct{}) bool {
@@ -381,25 +381,30 @@ func isProtectedDir(clean string, sysDirs map[string]struct{}) bool {
 	return false
 }
 
-func (r pathResolver) isSystemBinDir(raw, cwd string, sysDirs map[string]struct{}) bool {
-	if raw == "" || raw == "." {
+func (p resolvedPath) isProtected(sysDirs map[string]struct{}) bool {
+	if isProtectedDir(p.canon, sysDirs) {
 		return true
 	}
-	probe, ok := r.anchorRaw(raw, cwd)
-	if !ok {
-		return true
-	}
-	canon, resolved := canonicalAnchored(probe)
-	if isProtectedDir(canon, sysDirs) {
-		return true
-	}
-	if !resolved {
+	if !p.resolved {
 		return false
 	}
-	if !hasDotDotSegment(probe) && isProtectedDir(filepath.Clean(probe), sysDirs) {
-		return true
+	return !hasDotDotSegment(p.probe) && isProtectedDir(filepath.Clean(p.probe), sysDirs)
+}
+
+func (r pathResolver) resolveNonSystemBin(raw, cwd string, sysDirs map[string]struct{}) (resolvedPath, bool) {
+	if raw == "" || raw == "." {
+		return resolvedPath{}, false
 	}
-	return false
+	p, ok := r.resolve(raw, cwd)
+	if !ok || p.isProtected(sysDirs) {
+		return resolvedPath{}, false
+	}
+	return p, true
+}
+
+func (r pathResolver) isSystemBinDir(raw, cwd string, sysDirs map[string]struct{}) bool {
+	_, ok := r.resolveNonSystemBin(raw, cwd, sysDirs)
+	return !ok
 }
 
 func isSystemBinDir(raw, cwd string, sysDirs map[string]struct{}) bool {
@@ -415,23 +420,16 @@ func (r pathResolver) cleanChildEnv(env []string, runtimeGOROOT, cwd string, has
 		hasGoInPath = defaultHasGoInPath
 	}
 	sysDirs := systemBinDirSet()
-	stripBins := newBinSet()
+	stripBins := make(map[binKey]struct{})
 	hasAnyGOROOT := runtimeGOROOT != ""
 
 	addBin := func(rawBin string) bool {
-		if r.isSystemBinDir(rawBin, "", sysDirs) {
+		p, ok := r.resolveNonSystemBin(rawBin, "", sysDirs)
+		if !ok {
 			return true
 		}
-		canon, ok := r.canonicalPath(rawBin, "")
-		if isProtectedDir(canon, sysDirs) {
-			return true
-		}
-		if ok {
-			stripBins.resolved[canon] = struct{}{}
-			return true
-		}
-		stripBins.fallback[canon] = struct{}{}
-		return false
+		stripBins[binKey{path: p.canon, resolved: p.resolved}] = struct{}{}
+		return p.resolved
 	}
 	addRoot := func(root string) {
 		if root == "" || root == "." {
@@ -441,16 +439,12 @@ func (r pathResolver) cleanChildEnv(env []string, runtimeGOROOT, cwd string, has
 		if canonRoot == "" || canonRoot == "." || !filepath.IsAbs(canonRoot) || filepath.Dir(canonRoot) == canonRoot {
 			return
 		}
-		if rootOK {
-			if addBin(joinRaw(canonRoot, "bin")) {
-				return
-			}
-			if !hasDotDotSegment(root) {
-				addBin(joinRaw(root, "bin"))
-			}
+		if rootOK && addBin(joinRaw(canonRoot, "bin")) {
 			return
 		}
-		addBin(joinRaw(root, "bin"))
+		if !rootOK || !hasDotDotSegment(root) {
+			addBin(joinRaw(root, "bin"))
+		}
 	}
 	addRoot(runtimeGOROOT)
 
@@ -466,7 +460,7 @@ func (r pathResolver) cleanChildEnv(env []string, runtimeGOROOT, cwd string, has
 		}
 	}
 
-	allowDistFallback := stripBins.len() == 0 && !hasAnyGOROOT
+	allowDistFallback := len(stripBins) == 0 && !hasAnyGOROOT
 	out := make([]string, 0, len(env))
 	for i, kv := range env {
 		if strings.HasPrefix(kv, "GOROOT=") {
@@ -486,7 +480,7 @@ func (r pathResolver) cleanChildEnv(env []string, runtimeGOROOT, cwd string, has
 	return out
 }
 
-func (r pathResolver) filterChildPath(rawPath string, stripBins *binSet, allowDistFallback bool, cwd string, sysDirs map[string]struct{}, hasGoInPath func([]string) bool) (string, bool) {
+func (r pathResolver) filterChildPath(rawPath string, stripBins map[binKey]struct{}, allowDistFallback bool, cwd string, sysDirs map[string]struct{}, hasGoInPath func([]string) bool) (string, bool) {
 	if rawPath == "" {
 		return "", true
 	}
@@ -497,17 +491,15 @@ func (r pathResolver) filterChildPath(rawPath string, stripBins *binSet, allowDi
 	i := 0
 	for i < len(parts) {
 		entry := parts[i]
-		var matched bool
-		if i == 0 {
-			matched = r.isHeadGoInjection(entry, stripBins, allowDistFallback, cwd, sysDirs)
-		} else {
-			matched = r.isNestedToolchainInjection(entry, cwd, sysDirs)
-		}
-		if !matched {
+		p, ok := r.resolveNonSystemBin(entry, cwd, sysDirs)
+		if !ok || !isGoInjection(p, i == 0, stripBins, allowDistFallback, sysDirs) {
 			break
 		}
 		rest := parts[i+1:]
-		if !r.pathEntryInList(entry, rest, cwd) && (len(rest) == 0 || !hasGoInPath(rest)) {
+		if len(rest) == 0 {
+			break
+		}
+		if !hasGoInPath(rest) && !r.pathEntryInListResolved(filepath.IsAbs(entry), p, rest, cwd) {
 			break
 		}
 		i++
@@ -522,35 +514,19 @@ func (r pathResolver) filterChildPath(rawPath string, stripBins *binSet, allowDi
 	return strings.Join(kept, string(os.PathListSeparator)), true
 }
 
-func (r pathResolver) isHeadGoInjection(entry string, stripBins *binSet, allowDistFallback bool, cwd string, sysDirs map[string]struct{}) bool {
-	if entry == "" || r.isSystemBinDir(entry, cwd, sysDirs) {
-		return false
+func isGoInjection(p resolvedPath, head bool, stripBins map[binKey]struct{}, allowDistFallback bool, sysDirs map[string]struct{}) bool {
+	if head {
+		if _, ok := stripBins[binKey{path: p.canon, resolved: p.resolved}]; ok {
+			return true
+		}
 	}
-	canon, resolved := r.canonicalPath(entry, cwd)
-	if canon == "" {
-		return false
-	}
-	if stripBins != nil && stripBins.contains(canon, resolved) {
+	if isGoToolchainCacheBin(p.canon) {
 		return true
 	}
-	if isGoToolchainCacheBin(canon) {
-		return true
-	}
-	if allowDistFallback {
-		return r.isGoDistBin(entry, cwd, sysDirs)
+	if head && allowDistFallback {
+		return isGoDistBinResolved(p, sysDirs)
 	}
 	return false
-}
-
-func (r pathResolver) isNestedToolchainInjection(entry, cwd string, sysDirs map[string]struct{}) bool {
-	if entry == "" || r.isSystemBinDir(entry, cwd, sysDirs) {
-		return false
-	}
-	canon, _ := r.canonicalPath(entry, cwd)
-	if canon == "" {
-		return false
-	}
-	return isGoToolchainCacheBin(canon)
 }
 
 func isGoToolchainCacheBin(clean string) bool {
@@ -568,25 +544,29 @@ func isGoToolchainCacheBin(clean string) bool {
 		path.Base(path.Dir(parent)) == "golang.org"
 }
 
-// isGoDistBin 判断目录是否为 Go 发行根下的 bin 目录（<goroot>/bin 含可执行 go 且上级存在 pkg/tool 目录），
-// 仅用于 -trimpath 且无工具链切换、无 GOROOT 时对 PATH[0] 的回退识别。
-func (r pathResolver) isGoDistBin(dir, cwd string, sysDirs map[string]struct{}) bool {
-	if r.isSystemBinDir(dir, cwd, sysDirs) {
+func isGoDistBinResolved(p resolvedPath, sysDirs map[string]struct{}) bool {
+	if !p.resolved || p.canon == "" || p.isProtected(sysDirs) || filepath.Base(p.canon) != "bin" {
 		return false
 	}
-	canon, ok := r.canonicalPath(dir, cwd)
-	if !ok || canon == "" || isProtectedDir(canon, sysDirs) || filepath.Base(canon) != "bin" {
+	parent := filepath.Dir(p.canon)
+	if parent == p.canon || filepath.Dir(parent) == parent {
 		return false
 	}
-	parent := filepath.Dir(canon)
-	if parent == canon || filepath.Dir(parent) == parent {
-		return false
-	}
-	if !isExecutableFile(filepath.Join(canon, "go")) {
+	if !isExecutableFile(filepath.Join(p.canon, "go")) {
 		return false
 	}
 	info, err := os.Stat(filepath.Join(parent, "pkg", "tool"))
 	return err == nil && info.IsDir()
+}
+
+// isGoDistBin 判断目录是否为 Go 发行根下的 bin 目录（<goroot>/bin 含可执行 go 且上级存在 pkg/tool 目录），
+// 仅用于 -trimpath 且无工具链切换、无 GOROOT 时对 PATH[0] 的回退识别。
+func (r pathResolver) isGoDistBin(dir, cwd string, sysDirs map[string]struct{}) bool {
+	p, ok := r.resolveNonSystemBin(dir, cwd, sysDirs)
+	if !ok {
+		return false
+	}
+	return isGoDistBinResolved(p, sysDirs)
 }
 
 func isGoDistBin(dir, cwd string, sysDirs map[string]struct{}) bool {
@@ -620,13 +600,8 @@ func defaultHasGoInPath(dirs []string) bool {
 	return false
 }
 
-func (r pathResolver) pathEntryInList(entry string, list []string, cwd string) bool {
-	if entry == "" {
-		return false
-	}
-	entryAbs := filepath.IsAbs(entry)
-	canonEntry, entryOK := r.canonicalPath(entry, cwd)
-	if canonEntry == "" {
+func (r pathResolver) pathEntryInListResolved(entryAbs bool, entry resolvedPath, list []string, cwd string) bool {
+	if entry.canon == "" {
 		return false
 	}
 	for _, cand := range list {
@@ -636,15 +611,26 @@ func (r pathResolver) pathEntryInList(entry string, list []string, cwd string) b
 		if entryAbs && !filepath.IsAbs(cand) {
 			continue
 		}
-		canonCand, candOK := r.canonicalPath(cand, cwd)
-		if canonCand == "" || entryOK != candOK {
+		pCand, ok := r.resolve(cand, cwd)
+		if !ok || entry.resolved != pCand.resolved {
 			continue
 		}
-		if canonCand == canonEntry {
+		if pCand.canon == entry.canon {
 			return true
 		}
 	}
 	return false
+}
+
+func (r pathResolver) pathEntryInList(entry string, list []string, cwd string) bool {
+	if entry == "" {
+		return false
+	}
+	p, ok := r.resolve(entry, cwd)
+	if !ok {
+		return false
+	}
+	return r.pathEntryInListResolved(filepath.IsAbs(entry), p, list, cwd)
 }
 
 func pathEntryInList(entry string, list []string, cwd string) bool {

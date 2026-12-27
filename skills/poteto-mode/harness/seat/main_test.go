@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -131,6 +132,20 @@ func writeEnvDumpCodex(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return scriptPath
+}
+
+func runEnvDumpCodex(t *testing.T, keep, cwd string) string {
+	t.Helper()
+	dumpDir := t.TempDir()
+	t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
+	t.Setenv("PSTACK_TEST_KEEP", keep)
+	t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
+
+	code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", cwd)
+	if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
+		t.Fatalf("调用假 codex 席位失败（--cwd=%q）：code=%d out=%q recs=%+v", cwd, code, out, recs)
+	}
+	return dumpDir
 }
 
 func probeDirs(goDirs ...string) func([]string) bool {
@@ -862,14 +877,8 @@ func TestCleanChildEnvRealFilesystemAndSymlinks(t *testing.T) {
 		if !isGoDistBin(fakeSysBin, "", sysDirs) {
 			t.Fatalf("前置条件失败：普通目录 %q 应被识别为 Go 发行 bin", fakeSysBin)
 		}
-		customSysDirs := make(map[string]struct{}, len(sysDirs)+2)
-		for k := range sysDirs {
-			customSysDirs[k] = struct{}{}
-		}
-		customSysDirs[filepath.Clean(fakeSysBin)] = struct{}{}
-		if resolved, err := filepath.EvalSymlinks(fakeSysBin); err == nil && resolved != "" {
-			customSysDirs[filepath.Clean(resolved)] = struct{}{}
-		}
+		customSysDirs := maps.Clone(sysDirs)
+		addSysDir(customSysDirs, fakeSysBin)
 		if isGoDistBin(fakeSysBin, "", customSysDirs) {
 			t.Fatalf("isGoDistBin 应对系统目录集合中的 %q 返回 false", fakeSysBin)
 		}
@@ -1071,13 +1080,6 @@ func TestCleanChildEnvRealFilesystemAndSymlinks(t *testing.T) {
 	})
 
 	t.Run("anchors relative paths and relative cwd for system dir guard, stripBins, and pathEntryInList", func(t *testing.T) {
-		addSysDir := func(m map[string]struct{}, p string) {
-			m[filepath.Clean(p)] = struct{}{}
-			if resolved, err := filepath.EvalSymlinks(p); err == nil && resolved != "" {
-				m[filepath.Clean(resolved)] = struct{}{}
-			}
-		}
-
 		// 1. 真实 /usr 下相对路径与相对 --cwd：校验根保护（.. -> /）、../bin、local/bin 与 --cwd local 下的 bin
 		t.Run("real /usr relative paths and root protection", func(t *testing.T) {
 			info, err := os.Stat("/usr")
@@ -1561,7 +1563,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 
 	t.Run("strips non-pattern GOROOT and nested toolchain cache while keeping user go", func(t *testing.T) {
 		base := t.TempDir()
-		dumpDir := t.TempDir()
 
 		fakeGOROOT := filepath.Join(base, "custom-go")
 		fakeGOROOTBin := filepath.Join(fakeGOROOT, "bin")
@@ -1581,14 +1582,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 
 		t.Setenv("GOROOT", fakeGOROOT)
 		t.Setenv("PATH", strings.Join([]string{fakeGOROOTBin, fakeToolchainBin, userBin, otherBin}, sep))
-		t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-		t.Setenv("PSTACK_TEST_KEEP", "preserved-value")
-		t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-		code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", t.TempDir())
-		if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-			t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-		}
+		dumpDir := runEnvDumpCodex(t, "preserved-value", t.TempDir())
 
 		if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 			t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
@@ -1615,7 +1609,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				base := t.TempDir()
-				dumpDir := t.TempDir()
 				procCwd := filepath.Join(base, "proc-cwd")
 				makeExecutable(t, filepath.Join(procCwd, "go"))
 				makeExecutable(t, filepath.Join(procCwd, "bin", "go"))
@@ -1630,14 +1623,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 				rawPath := stdBin + sep + tc.suffix
 				t.Setenv("GOROOT", stdRoot)
 				t.Setenv("PATH", rawPath)
-				t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-				t.Setenv("PSTACK_TEST_KEEP", "cwd-check")
-				t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-				code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", targetCwd)
-				if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-					t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-				}
+				dumpDir := runEnvDumpCodex(t, "cwd-check", targetCwd)
 				wantPath := "set:" + rawPath
 				if got := readFileString(t, filepath.Join(dumpDir, "path_state")); got != wantPath {
 					t.Fatalf("--cwd 无 go 时不应因进程 cwd 含相对/空段 go 剥离唯一 Go：got=%q want=%q", got, wantPath)
@@ -1654,7 +1640,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 			}
 			t.Run(name, func(t *testing.T) {
 				base := t.TempDir()
-				dumpDir := t.TempDir()
 				stdRoot := filepath.Join(base, "std-go")
 				stdBin := makeFakeGoDist(t, stdRoot)
 				otherBin := filepath.Join(base, "other-bin")
@@ -1668,14 +1653,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 				}
 				t.Setenv("GOROOT", stdRoot)
 				t.Setenv("PATH", strings.Join(pathParts, sep))
-				t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-				t.Setenv("PSTACK_TEST_KEEP", "std-go")
-				t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-				code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", t.TempDir())
-				if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-					t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-				}
+				dumpDir := runEnvDumpCodex(t, "std-go", t.TempDir())
 				if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 					t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
 				}
@@ -1690,7 +1668,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 	t.Run("forwards --cwd to cleanChildEnv for relative toolchain cache symlink", func(t *testing.T) {
 		t.Run("strips relative toolchain symlink present only in --cwd", func(t *testing.T) {
 			base := t.TempDir()
-			dumpDir := t.TempDir()
 			procCwd := filepath.Join(base, "proc-cwd")
 			targetCwd := filepath.Join(base, "target-cwd")
 			tcBin := filepath.Join(base, "cache", "golang.org", "toolchain@v0.0.1-go1.27.5.linux-amd64", "bin")
@@ -1708,14 +1685,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 			t.Chdir(procCwd)
 			t.Setenv("GOROOT", "")
 			t.Setenv("PATH", strings.Join([]string{"tc-link", userBin}, sep))
-			t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-			t.Setenv("PSTACK_TEST_KEEP", "cwd-tc-strip")
-			t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-			code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", targetCwd)
-			if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-				t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-			}
+			dumpDir := runEnvDumpCodex(t, "cwd-tc-strip", targetCwd)
 			if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 				t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
 			}
@@ -1727,7 +1697,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 
 		t.Run("keeps relative toolchain symlink present only in process cwd", func(t *testing.T) {
 			base := t.TempDir()
-			dumpDir := t.TempDir()
 			procCwd := filepath.Join(base, "proc-cwd")
 			targetCwd := filepath.Join(base, "target-cwd")
 			tcBin := filepath.Join(base, "cache", "golang.org", "toolchain@v0.0.1-go1.27.5.linux-amd64", "bin")
@@ -1746,14 +1715,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 			rawPath := strings.Join([]string{"tc-link", userBin}, sep)
 			t.Setenv("GOROOT", "")
 			t.Setenv("PATH", rawPath)
-			t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-			t.Setenv("PSTACK_TEST_KEEP", "cwd-tc-keep")
-			t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-			code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", targetCwd)
-			if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-				t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-			}
+			dumpDir := runEnvDumpCodex(t, "cwd-tc-keep", targetCwd)
 			if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 				t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
 			}
@@ -1774,7 +1736,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 		} {
 			t.Run("strips matching relative PATH under "+tc.name, func(t *testing.T) {
 				base := t.TempDir()
-				dumpDir := t.TempDir()
 				procCwd := filepath.Join(base, "proc-cwd")
 				targetCwd := filepath.Join(base, "target-cwd")
 				cwdArg := targetCwd
@@ -1795,14 +1756,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 				t.Chdir(procCwd)
 				t.Setenv("GOROOT", relGoRoot)
 				t.Setenv("PATH", strings.Join([]string{filepath.Join("rel-go", "bin"), userBin}, sep))
-				t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-				t.Setenv("PSTACK_TEST_KEEP", "cwd-goroot-strip")
-				t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-				code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", cwdArg)
-				if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-					t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-				}
+				dumpDir := runEnvDumpCodex(t, "cwd-goroot-strip", cwdArg)
 				if got, want := readFileString(t, filepath.Join(dumpDir, "pwd")), realDirPath(t, targetCwd); got != want {
 					t.Fatalf("codex 子进程解析 -C 后的真实目录不符（--cwd=%q）：got=%q want=%q", cwdArg, got, want)
 				}
@@ -1818,7 +1772,6 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 
 		t.Run("keeps relative PATH in --cwd when absolute GOROOT belongs to process cwd", func(t *testing.T) {
 			base := t.TempDir()
-			dumpDir := t.TempDir()
 			procCwd := filepath.Join(base, "proc-cwd")
 			targetCwd := filepath.Join(base, "target-cwd")
 			procRelGo := filepath.Join(procCwd, "rel-go")
@@ -1834,14 +1787,7 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 			rawPath := strings.Join([]string{filepath.Join("rel-go", "bin"), userBin}, sep)
 			t.Setenv("GOROOT", procRelGo)
 			t.Setenv("PATH", rawPath)
-			t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-			t.Setenv("PSTACK_TEST_KEEP", "cwd-goroot-keep")
-			t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-			code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", targetCwd)
-			if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-				t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-			}
+			dumpDir := runEnvDumpCodex(t, "cwd-goroot-keep", targetCwd)
 			if got, want := readFileString(t, filepath.Join(dumpDir, "pwd")), realDirPath(t, targetCwd); got != want {
 				t.Fatalf("codex 子进程解析 -C 后的真实目录不符：got=%q want=%q", got, want)
 			}
@@ -1859,17 +1805,9 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 func TestCallCodexCwdDoesNotDoubleResolve(t *testing.T) {
 	runCase := func(t *testing.T, procCwd, cwdArg, wantTarget string) {
 		t.Helper()
-		dumpDir := t.TempDir()
 		t.Chdir(procCwd)
-		t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-		t.Setenv("PSTACK_TEST_KEEP", "codex-cwd")
-		t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
 		t.Setenv("PSTACK_SEAT_AGY", fakeCLI(t, "agy", false, ""))
-
-		code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", cwdArg)
-		if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-			t.Fatalf("调用假 codex 席位失败（--cwd=%q）：code=%d out=%q recs=%+v", cwdArg, code, out, recs)
-		}
+		dumpDir := runEnvDumpCodex(t, "codex-cwd", cwdArg)
 		if got, want := readFileString(t, filepath.Join(dumpDir, "pwd")), realDirPath(t, wantTarget); got != want {
 			t.Fatalf("codex 实际工作目录不符（--cwd=%q）：got=%q want=%q", cwdArg, got, want)
 		}
@@ -1959,7 +1897,6 @@ func TestCallPassesRuntimeGOROOTToChild(t *testing.T) {
 			t.Fatal(err)
 		}
 		base := t.TempDir()
-		dumpDir := t.TempDir()
 		userBin := filepath.Join(base, "user-bin")
 		makeExecutable(t, filepath.Join(userBin, "go"))
 		otherBin := filepath.Join(base, "other-bin")
@@ -1969,14 +1906,7 @@ func TestCallPassesRuntimeGOROOTToChild(t *testing.T) {
 		rtBin := filepath.Join(wantRoot, "bin")
 
 		t.Setenv("PATH", strings.Join([]string{rtBin, userBin, otherBin}, sep))
-		t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
-		t.Setenv("PSTACK_TEST_KEEP", "rt-check")
-		t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
-
-		code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", t.TempDir())
-		if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
-			t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
-		}
+		dumpDir := runEnvDumpCodex(t, "rt-check", t.TempDir())
 		if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 			t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
 		}
