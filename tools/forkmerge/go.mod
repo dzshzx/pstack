@@ -1,3 +1,3 @@
 module github.com/dzshzx/pstack/tools/forkmerge
 
-go 1.27.4
+go 1.27.5
