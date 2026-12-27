@@ -181,8 +181,9 @@ func call(s Seat, prompt, cwd string, write bool, timeout time.Duration) (string
 		if write {
 			sandbox = "workspace-write"
 		}
+		// cmd.Dir 已切入 cwd，传 -C . 避免相对 --cwd 被双重解析，也不依赖 os.Getwd() 或提前折叠 <symlink>/..。
 		args = []string{"exec", "--skip-git-repo-check", "--json", "-m", s.Model,
-			"-c", "model_reasoning_effort=" + s.Effort, "--sandbox", sandbox, "-C", cwd, "-"}
+			"-c", "model_reasoning_effort=" + s.Effort, "--sandbox", sandbox, "-C", ".", "-"}
 	case "claude":
 		args = []string{"-p", "--model", s.Model, "--effort", s.Effort, "--output-format", "json"}
 		if write {

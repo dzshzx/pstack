@@ -51,11 +51,76 @@ func makeFakeGoDist(t *testing.T, root string) string {
 	return binDir
 }
 
+func realDirPath(t *testing.T, dir string) string {
+	t.Helper()
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatalf("解析目录 %q 失败：%v", dir, err)
+	}
+	return filepath.Clean(resolved)
+}
+
 func writeEnvDumpCodex(t *testing.T) string {
 	t.Helper()
 	scriptPath := filepath.Join(t.TempDir(), "codex")
 	script := "#!/bin/sh\n" +
+		"cd_arg=\"\"\n" +
+		"has_cd=0\n" +
+		"while [ \"$#\" -gt 0 ]; do\n" +
+		"	case \"$1\" in\n" +
+		"		-C|--cd)\n" +
+		"			if [ \"$#\" -lt 2 ]; then\n" +
+		"				printf 'codex: missing argument for %s\\n' \"$1\" >&2\n" +
+		"				exit 2\n" +
+		"			fi\n" +
+		"			cd_arg=\"$2\"\n" +
+		"			has_cd=1\n" +
+		"			shift 2\n" +
+		"			;;\n" +
+		"		--cd=*)\n" +
+		"			cd_arg=\"${1#--cd=}\"\n" +
+		"			has_cd=1\n" +
+		"			shift\n" +
+		"			;;\n" +
+		"		-C=*)\n" +
+		"			cd_arg=\"${1#-C=}\"\n" +
+		"			has_cd=1\n" +
+		"			shift\n" +
+		"			;;\n" +
+		"		-C?*)\n" +
+		"			cd_arg=\"${1#-C}\"\n" +
+		"			has_cd=1\n" +
+		"			shift\n" +
+		"			;;\n" +
+		"		-m|-c|--sandbox)\n" +
+		"			if [ \"$#\" -lt 2 ]; then\n" +
+		"				printf 'codex: missing argument for %s\\n' \"$1\" >&2\n" +
+		"				exit 2\n" +
+		"			fi\n" +
+		"			shift 2\n" +
+		"			;;\n" +
+		"		--)\n" +
+		"			shift\n" +
+		"			break\n" +
+		"			;;\n" +
+		"		*)\n" +
+		"			shift\n" +
+		"			;;\n" +
+		"	esac\n" +
+		"done\n" +
 		"while IFS= read -r line || [ -n \"$line\" ]; do :; done\n" +
+		"if [ \"$has_cd\" -eq 1 ]; then\n" +
+		"	if [ -z \"$cd_arg\" ]; then\n" +
+		"		printf 'codex: empty -C argument\\n' >&2\n" +
+		"		exit 2\n" +
+		"	fi\n" +
+		"	cd -- \"$cd_arg\" || {\n" +
+		"		printf 'codex: cannot cd to %s\\n' \"$cd_arg\" >&2\n" +
+		"		exit 2\n" +
+		"	}\n" +
+		"fi\n" +
+		"printf '%s' \"$cd_arg\" >\"$PSTACK_TEST_DUMP_DIR/cd_arg\"\n" +
+		"printf '%s' \"$(pwd -P)\" >\"$PSTACK_TEST_DUMP_DIR/pwd\"\n" +
 		"if [ \"${GOROOT+set}\" = \"set\" ]; then printf 'set:%s' \"$GOROOT\" >\"$PSTACK_TEST_DUMP_DIR/goroot_state\"; else printf 'unset' >\"$PSTACK_TEST_DUMP_DIR/goroot_state\"; fi\n" +
 		"if [ \"${PATH+set}\" = \"set\" ]; then printf 'set:%s' \"$PATH\" >\"$PSTACK_TEST_DUMP_DIR/path_state\"; else printf 'unset' >\"$PSTACK_TEST_DUMP_DIR/path_state\"; fi\n" +
 		"printf '%s' \"$HOME\" >\"$PSTACK_TEST_DUMP_DIR/home\"\n" +
@@ -1738,6 +1803,9 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 				if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
 					t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
 				}
+				if got, want := readFileString(t, filepath.Join(dumpDir, "pwd")), realDirPath(t, targetCwd); got != want {
+					t.Fatalf("codex 子进程解析 -C 后的真实目录不符（--cwd=%q）：got=%q want=%q", cwdArg, got, want)
+				}
 				if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 					t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
 				}
@@ -1774,6 +1842,9 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 			if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
 				t.Fatalf("调用假席位失败：code=%d out=%q recs=%+v", code, out, recs)
 			}
+			if got, want := readFileString(t, filepath.Join(dumpDir, "pwd")), realDirPath(t, targetCwd); got != want {
+				t.Fatalf("codex 子进程解析 -C 后的真实目录不符：got=%q want=%q", got, want)
+			}
 			if got := readFileString(t, filepath.Join(dumpDir, "goroot_state")); got != "unset" {
 				t.Fatalf("子进程不应继承 GOROOT，实际：%q", got)
 			}
@@ -1781,6 +1852,98 @@ func TestCallPassesCleanEnvToChild(t *testing.T) {
 			if got := readFileString(t, filepath.Join(dumpDir, "path_state")); got != wantPath {
 				t.Fatalf("call() 应透传 --cwd，不得因进程 cwd 匹配 GOROOT 误剥 targetCwd 下的相对 PATH：got=%q want=%q", got, wantPath)
 			}
+		})
+	})
+}
+
+func TestCallCodexCwdDoesNotDoubleResolve(t *testing.T) {
+	runCase := func(t *testing.T, procCwd, cwdArg, wantTarget string) {
+		t.Helper()
+		dumpDir := t.TempDir()
+		t.Chdir(procCwd)
+		t.Setenv("PSTACK_TEST_DUMP_DIR", dumpDir)
+		t.Setenv("PSTACK_TEST_KEEP", "codex-cwd")
+		t.Setenv("PSTACK_SEAT_CODEX", writeEnvDumpCodex(t))
+		t.Setenv("PSTACK_SEAT_AGY", fakeCLI(t, "agy", false, ""))
+
+		code, out, recs := runSeat(t, "--from", "claude-code", "--seat", "codex-sol-high", "--role", "check", "--cwd", cwdArg)
+		if code != 0 || out != "env checked" || len(recs) != 1 || !recs[0].OK {
+			t.Fatalf("调用假 codex 席位失败（--cwd=%q）：code=%d out=%q recs=%+v", cwdArg, code, out, recs)
+		}
+		if got, want := readFileString(t, filepath.Join(dumpDir, "pwd")), realDirPath(t, wantTarget); got != want {
+			t.Fatalf("codex 实际工作目录不符（--cwd=%q）：got=%q want=%q", cwdArg, got, want)
+		}
+		if got := readFileString(t, filepath.Join(dumpDir, "cd_arg")); got != "." {
+			t.Fatalf("codex 应接收 -C .（而非重复传 %q）：got=%q", cwdArg, got)
+		}
+	}
+
+	t.Run("absolute --cwd", func(t *testing.T) {
+		base := t.TempDir()
+		procCwd := filepath.Join(base, "proc")
+		targetCwd := filepath.Join(base, "target")
+		for _, d := range []string{procCwd, targetCwd} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		runCase(t, procCwd, targetCwd, targetCwd)
+	})
+
+	t.Run("relative --cwd sub-target without nested dir", func(t *testing.T) {
+		base := t.TempDir()
+		procCwd := filepath.Join(base, "proc")
+		targetCwd := filepath.Join(procCwd, "sub-target")
+		if err := os.MkdirAll(targetCwd, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		runCase(t, procCwd, "sub-target", targetCwd)
+	})
+
+	t.Run("relative --cwd sub-target does not descend into nested decoy sub-target/sub-target", func(t *testing.T) {
+		base := t.TempDir()
+		procCwd := filepath.Join(base, "proc")
+		targetCwd := filepath.Join(procCwd, "sub-target")
+		nestedDecoy := filepath.Join(targetCwd, "sub-target")
+		if err := os.MkdirAll(nestedDecoy, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		runCase(t, procCwd, "sub-target", targetCwd)
+	})
+
+	t.Run("relative --cwd .. stays in parent rather than grandparent", func(t *testing.T) {
+		base := t.TempDir()
+		parentDir := filepath.Join(base, "parent")
+		childDir := filepath.Join(parentDir, "child")
+		if err := os.MkdirAll(childDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		runCase(t, childDir, "..", parentDir)
+	})
+
+	t.Run("relative and absolute --cwd with symlink/.. preserve POSIX resolution", func(t *testing.T) {
+		base := t.TempDir()
+		realSub := filepath.Join(base, "real", "sub")
+		realTarget := filepath.Join(base, "real", "target")
+		decoyTarget := filepath.Join(base, "x", "target")
+		for _, d := range []string{realSub, realTarget, decoyTarget} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		xLink := filepath.Join(base, "x", "link")
+		if err := os.Symlink(filepath.Join("..", "real", "sub"), xLink); err != nil {
+			t.Fatal(err)
+		}
+
+		relSymCwd := filepath.Join("x", "link") + string(os.PathSeparator) + ".." + string(os.PathSeparator) + "target"
+		absSymCwd := xLink + string(os.PathSeparator) + ".." + string(os.PathSeparator) + "target"
+
+		t.Run("relative symlink/..", func(t *testing.T) {
+			runCase(t, base, relSymCwd, realTarget)
+		})
+		t.Run("absolute symlink/..", func(t *testing.T) {
+			runCase(t, base, absSymCwd, realTarget)
 		})
 	})
 }
