@@ -24,6 +24,8 @@ Each role is an agent type whose `model` tier is fixed in its file. Antigravity 
 | Verify: tests, result checks, mechanical edits, parallel checks | `pstack-verify` | `flash` | Gemini 4 Hydrogen high |
 | Read: large files, logs, transcripts | `pstack-read` | `flash_lite` | Gemini 3.5 Flash Lite |
 
+When delegating source research (single-repo or cross-repo) to `pstack-read` (`flash_lite`), require verbatim `file:line` quotes and verify critical paths in the main thread before citing them in a report or putting them into a plan.
+
 ## Panels
 
 | Panel | Seats |

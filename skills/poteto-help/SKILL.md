@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Answer the user's question about pstack, hand them a prompt they can send, and link the file the answer came from. For a help question, don't start the work. The user asked how, and a pstack run spends real tokens, so let them send the prompt.
 
-A message that asks for work, such as "use pstack to fix this bug", is not a help question. Read [`poteto-mode`](../poteto-mode/SKILL.md), and do the work under it.
+When the user explicitly invokes `/poteto-help <task>` to frame or route a task, treat it as a help question: recommend the matching skill or playbook and hand them one ready-to-send prompt without starting the work. Only switch to [`poteto-mode`](../poteto-mode/SKILL.md) and execute directly when the user explicitly asks to run pstack now (such as "use pstack to fix this bug right now").
 
 This file maps questions to the skills and guide pages that hold the answers. Those files own the details. Read the file you route to before you quote it, and trust it when it disagrees with this map. The links here point into the installed plugin, which the user may not be able to open, so give the user the file's public copy: `https://github.com/dzshzx/pstack/blob/main/` followed by its path.
 
@@ -101,6 +101,8 @@ Close calls:
 - `/recall` rebuilds context across recent chats. `/ketchup` covers only this chat since the user's last message. Resuming one specific chat or branch is the Session pickup playbook.
 - `/figure-it-out` designs one rigorous run. The Autonomous run playbook drives one task to a finish condition.
 - `/correct` starts from recurring agent mistakes and encodes fixes. `/no-prose` audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
+- Read-only architecture tradeoffs, repo audits, or "should we..." decisions use `/poteto-mode` with "don't change any code yet" (the [Investigation playbook](../poteto-mode/playbooks/investigation.md)). Don't route them to `/architect` (for shaping code right before editing) or `/interrogate` (needs runnable code to break).
+- Wrapping up splits by intent: `/reflect` turns finished-session lessons into skill edits, the [Worktree cleanup playbook](../poteto-mode/playbooks/worktree-cleanup.md) prunes safe idle worktrees, and the [Pause safely playbook](../poteto-mode/playbooks/pause-safely.md) leaves a resume checkpoint mid-task.
 
 Not in pstack:
 
@@ -111,10 +113,12 @@ Not in pstack:
 
 Playbooks are step lists inside `/poteto-mode`, not skills, so they have no slash command. Inside `/poteto-mode`, describing the task picks one, and these phrases name one directly:
 
+- "don't change any code yet" on a question or decision runs Investigation. It traces code and history, and returns a cited explanation or a recommendation with a tradeoffs table.
 - "babysit this pr" or "check on pr 123" runs Babysit. It drives the PR to merge-ready and stops there. It doesn't merge unless the user asks to merge, land, or ship.
 - "land the stack" runs Shipping.
 - "take over this branch" runs Session pickup.
 - "pause safely" runs Pause safely.
+- "prune the worktrees that are safe to prune" runs Worktree cleanup.
 - "full autopilot on this queue" runs Autopilot-full. "autopilot, don't merge" runs Autopilot-stack.
 - "run the eval playbook" runs Eval.
 
