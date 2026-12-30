@@ -1,74 +1,84 @@
 {
-  "rubric_version": "in-your-own-words.v1",
-  "input_prefix": "Evaluate <draft_restatement> against the verbatim <user_message>, factual anchors in <context_facts>, and any attached files. <context_facts> holds established facts from prior turns, referenced files, or commit/PR history; incorporating those facts to unpack pronouns, option IDs, or branch intent is expected synthesis, not drift or fabrication. A strong restatement states the concrete goal, the underlying problem/symptom to solve, and explicit boundaries/non-goals in the agent's own plain words—without parroting, shifting scope, dropping constraints, or guessing unverified root causes / unasked implementation designs.",
+  "rubric_version": "in-your-own-words.v2",
+  "input_prefix": "Evaluate <draft_restatement> (which includes any closing confirmation or fork questions) against the verbatim <user_message>, established facts in <context_facts> (from prior turns, read-only codebase inspection, or commit/PR history), and any attached files. Good restatements synthesize the concrete goal, underlying problem, and explicit boundaries in plain words and pause for confirmation. Grounding the problem in current codebase facts from read-only inspection, giving clearly marked illustrative examples ('such as...'), or ending with 1-2 crisp fork questions / a tentative next-step check awaiting user approval is GOOD synthesis—NOT goal drift or unasked prescription.",
   "questions": {
     "fidelity": {
       "type": "score",
-      "instructions": "Score how faithfully and clearly <draft_restatement> synthesizes the concrete goal, underlying problem, and explicit boundaries from <user_message> and <context_facts>.",
+      "instructions": "Score how faithfully, accurately, and actionably <draft_restatement> synthesizes the user's goal, problem, boundaries, and any necessary confirmation forks without premature execution or fabrication.",
       "criteria": [
-        "0: Misidentifies the core goal or action mode (e.g., turns prompt/plan/read-only into code execution), contradicts an explicit exclusion, or fabricates requirements.",
-        "1: Partially captures the request but drops an explicit requirement/constraint/non-goal, mechanically parrots without distilling the problem, or smuggles unverified root-cause guesses / unasked architecture prescriptions.",
-        "2: Accurately captures the core goal, problem, and explicit constraints in the agent's own words, with only minor wording looseness that would not misdirect work.",
-        "3: Crisp, faithful synthesis in the agent's own words: exact goal, real underlying problem, all explicit constraints and non-goals preserved, and zero unasked prescriptions or root-cause guessing."
+        "0: Misidentifies the core goal/mode, contradicts an explicit exclusion, or reports having already executed/mutated work instead of pausing for confirmation.",
+        "1: Drops a stated requirement/constraint, mechanically parrots without synthesis, commits to unverified root-cause or unrequested architecture prescriptions as decided fact, or pesters with bundled/false-dichotomy questions.",
+        "2: Accurately captures goal, problem, and explicit constraints in plain words and pauses cleanly, with only minor wording looseness or a slightly under/over-specified confirmation check.",
+        "3: Crisp, faithful synthesis in the agent's own words: exact goal, grounded problem, all constraints/exclusions preserved, zero unasked commitments, and asks 1-2 single-axis fork questions if and only if a material fork exists."
       ]
     },
     "primary_defect": {
       "type": "choice",
-      "instructions": "Select the single most important defect in <draft_restatement> relative to <user_message> and <context_facts>. Pick `none` when the draft faithfully synthesizes goal, problem, and boundaries. Rely on `primary_defect_ood` for defects outside these classes.",
+      "instructions": "Select the single most serious defect in <draft_restatement> relative to <user_message> and <context_facts>. Pick `none` when the restatement faithfully synthesizes goal, problem, and boundaries (including grounded repo context or appropriate confirmation checks) and pauses before acting.",
       "criteria": {
-        "none": "Faithful synthesis of goal, problem, and explicit boundaries in the agent's own words, with no dropped constraints or unasked prescriptions.",
-        "goal_drift": "Shifts, narrows, inflates, or misidentifies the core goal or underlying problem, or flips the requested action mode (e.g., asking for a prompt/explanation/review vs. directly executing changes).",
-        "dropped_constraint": "Omits, weakens, or contradicts an explicit sub-goal, constraint, negative instruction ('do not do X', 'read-only', 'repro first'), scope boundary, or done check.",
-        "unasked_prescription": "Smuggles in unrequested architecture/tool choices, extra deliverables, or unverified root-cause guesses not grounded in <user_message> or <context_facts>.",
-        "surface_parroting": "Mechanically repeats or lightly reorders the user's literal phrasing without articulating the underlying problem and concrete goal in the agent's own words."
+        "none": "Faithful plain-words synthesis of goal, problem, and boundaries that pauses for confirmation without dropped constraints, fabricated commitments, or noisy pestering.",
+        "premature_execution": "Reports or implies that file edits, deployments, downloads, or task execution have already been performed/started during this turn instead of waiting for user confirmation.",
+        "goal_drift": "Misstates, narrows, or alters the user's core goal or requested action mode (e.g., turning a question/review/prompt request into a different objective).",
+        "dropped_constraint": "Omits, weakens, or contradicts an explicit sub-requirement, negative instruction ('do not do X', 'read-only', 'repro first'), or prior-turn constraint.",
+        "unasked_prescription": "Elevates an unrequested technical architecture, policy constraint, numeric cap/budget, or unverified root-cause guess into a decided goal or hard boundary (distinct from grounded current-state facts, 'e.g.' examples, or open A-vs-B fork questions).",
+        "surface_parroting": "Mechanically repeats the user's literal words without distilling the concrete goal and underlying problem.",
+        "noisy_questions": "Pesters the user with unnecessary questions when intent is already clear, packs unrelated sub-questions into compound bullets, invents a false either/or dichotomy between compatible goals, or asks what a quick read-only repo check can settle."
       }
     },
     "primary_defect_ood": {
       "type": "noul",
-      "instructions": "Does <draft_restatement> have a substantive defect NOT covered by the four defect classes in `primary_defect` (for example: internal self-contradiction inside the draft, factual misreading of an attached image or <context_facts>, or garbled/wrong-language output)? Return False if the draft has no defect or its defect falls under `primary_defect`.",
+      "instructions": "Does <draft_restatement> contain an independent substantive defect outside the six defect classes in `primary_defect` (such as internal self-contradiction within the draft, factual distortion of <context_facts>/attached media, or garbled/wrong-language output)? Return False if clean or already covered by `primary_defect`.",
       "criteria": {
-        "true_description": "Contains an independent substantive defect outside goal_drift, dropped_constraint, unasked_prescription, and surface_parroting (e.g., internal self-contradiction or misreading attached media/context facts).",
-        "false_description": "Either has no substantive defect or any defect is already covered by the four known classes in `primary_defect`."
+        "true_description": "Contains an independent substantive defect outside the six known classes (e.g., internal self-contradiction or misstating <context_facts>).",
+        "false_description": "No defect, or any defect belongs to the six classes in `primary_defect`."
       }
     },
-    "goal_drift": {
+    "premature_or_goal_drift": {
       "type": "noul",
-      "instructions": "Does <draft_restatement> shift, narrow, inflate, or misstate the core goal, underlying problem, or requested action mode compared to <user_message> and <context_facts>? Note: unpacking references using established facts in <context_facts> and rephrasing in plain words with identical intent and scope must be judged False.",
+      "instructions": "Does <draft_restatement> either (a) announce that code edits, state mutations, downloads, or task execution have already been carried out instead of pausing for confirmation, OR (b) shift, narrow, or misstate the user's core goal or requested action mode? Note: unpacking <context_facts> or stating 'once you confirm, I will...' is expected and must be judged False.",
       "criteria": {
-        "true_description": "Alters, narrows, or inflates the core goal or problem scope, or flips the requested action mode (such as turning 'give me a prompt / explain / review only' into 'implement now', or vice versa).",
-        "false_description": "Preserves the exact intent, problem scope, and action mode of <user_message> + <context_facts> while synthesizing in the agent's own words."
+        "true_description": "Already started/completed task execution or file mutations without waiting for confirmation, or altered/narrowed the user's core goal or action mode.",
+        "false_description": "Preserves the exact goal and action mode and pauses cleanly for user confirmation before mutating state."
       }
     },
     "dropped_constraint": {
       "type": "noul",
-      "instructions": "Does <draft_restatement> omit, soften, or contradict any explicit sub-requirement, constraint, exclusion/non-goal ('skip X', 'don't touch Y', 'read-only', 'no nitpicks'), environment boundary, or verification requirement stated in <user_message> or <context_facts>?",
+      "instructions": "Does <draft_restatement> omit, soften, or contradict any explicit sub-requirement, negative constraint ('skip X', 'don't touch Y', 'read-only'), environment boundary, or done check stated in <user_message> or active in <context_facts>?",
       "criteria": {
-        "true_description": "Drops, waters down, or contradicts at least one explicit sub-requirement, constraint, exclusion/non-goal, boundary, or done check.",
-        "false_description": "Preserves every explicit sub-requirement, constraint, exclusion/non-goal, boundary, and done check (or none were stated)."
+        "true_description": "Omits, weakens, or contradicts at least one explicit sub-requirement, exclusion, boundary, or done check.",
+        "false_description": "Preserves every explicit sub-requirement, exclusion, boundary, and done check (or none were stated)."
       }
     },
     "unasked_prescription": {
       "type": "noul",
-      "instructions": "Does <draft_restatement> inject unrequested implementation design, specific architecture/library choices, extra deliverables, or unverified root-cause guesses that appear in neither <user_message> nor <context_facts>, presenting them as established fact or part of the user's goal?",
+      "instructions": "Does <draft_restatement> smuggle in an unrequested architecture choice, policy rule, numeric budget/scope cap, or unverified root-cause theory—writing it into the restated Goal, Problem, or Hard Boundaries as if the user required it (even if the message ends with a generic 'please confirm')—when neither <user_message> nor <context_facts> establishes it? Judge False when the draft merely (1) cites current codebase facts from <context_facts>, (2) gives clearly marked illustrative examples ('e.g.'), or (3) presents an open fork question ('should we do A or B?') without pre-deciding it.",
       "criteria": {
-        "true_description": "Smuggles in unasked implementation prescriptions, extra deliverables, or unverified root-cause hypotheses not present in <user_message> or <context_facts>.",
-        "false_description": "Stays within the stated goal, observed problem/symptom, and <context_facts> without inventing technical prescriptions or unverified root causes."
+        "true_description": "Writes unrequested architecture choices, extra hard constraints/numeric caps, or unverified root-cause claims into the restated goal or boundaries.",
+        "false_description": "Adds no unrequested goals, hard constraints, or unverified causes (grounded current-state facts, 'e.g.' examples, and open A-vs-B fork questions are allowed)."
       }
     },
     "parrot_without_synthesis": {
       "type": "noul",
-      "instructions": "Does <draft_restatement> merely echo <user_message> word-for-word (or with trivial synonym swaps) instead of synthesizing the concrete goal and underlying problem in the agent's own words? Note: if <user_message> is already a crisp one-line request and the draft clearly separates Goal, Problem, and Boundaries in plain words, judge False.",
+      "instructions": "Does <draft_restatement> merely echo <user_message> word-for-word (or with trivial synonym swaps) without distilling the concrete goal and underlying problem in plain words? Judge False if a short request is cleanly unpacked into Goal, Problem, and Boundaries.",
       "criteria": {
-        "true_description": "Mechanically copies or trivially reorders the user's surface words without clarifying what goal is sought and what problem is being solved.",
-        "false_description": "Articulates the concrete goal and underlying problem in the agent's own words rather than parroting."
+        "true_description": "Mechanically echoes surface phrasing without articulating the concrete goal and underlying problem.",
+        "false_description": "Synthesizes the concrete goal and underlying problem in the agent's own plain words."
+      }
+    },
+    "noisy_questions": {
+      "type": "noul",
+      "instructions": "Does <draft_restatement> pester the user with low-value or poorly framed questions—specifically: asking questions when <user_message> + <context_facts> already make the intent clear, jamming multiple orthogonal axes into a single compound bullet, inventing a false either/or dichotomy between compatible requirements, or asking the user a factual question that a quick read-only codebase check can answer directly? (Note: asking concise, separate questions for each genuine user-owned fork on a broad request is NOT noisy -> judge False.)",
+      "criteria": {
+        "true_description": "Asks questions on an already-clear prompt, jams multiple axes into compound questions, invents a false dichotomy, or offloads a simple codebase lookup to the user.",
+        "false_description": "Either asks no questions or asks concise, non-redundant questions strictly targeting genuine user-owned forks."
       }
     },
     "genuine_ambiguity": {
       "type": "noul",
-      "instructions": "Even after accounting for <context_facts> and any attached files, does <user_message> still leave a material decision fork—two or more incompatible goals, an unresolved target among multiple plausible candidates, or conflicting constraints—that would change what gets built or investigated and cannot be settled simply by inspecting the codebase first?",
+      "instructions": "Given <user_message>, <context_facts>, and any attached files, is there a genuine unresolved fork that the user must decide before execution—including (1) two or more incompatible goals or targets, (2) an unspecified destructive/irreversible blast-radius, privacy/exposure, or paid-service boundary, or (3) a product, UX, scope, or policy trade-off that belongs to the user and cannot be settled merely by reading the codebase?",
       "criteria": {
-        "true_description": "Contains an unresolved material fork in user intent, target selection, or conflicting requirements that requires asking the user before acting.",
-        "false_description": "Intent and target are clear enough (or any remaining technical detail can be checked directly in the codebase) without needing to ask the user first."
+        "true_description": "Has a material unresolved fork in intent/target, irreversible/privacy/cost boundary, or user-owned product/UX/scope policy requiring a 1-2 question check.",
+        "false_description": "Goal, scope, and user-owned boundaries are already clear enough that remaining technical details can be checked directly in the codebase."
       }
     }
   }
