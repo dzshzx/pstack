@@ -1,0 +1,75 @@
+{
+  "rubric_version": "in-your-own-words.v1",
+  "input_prefix": "Evaluate <draft_restatement> against the verbatim <user_message>, factual anchors in <context_facts>, and any attached files. <context_facts> holds established facts from prior turns, referenced files, or commit/PR history; incorporating those facts to unpack pronouns, option IDs, or branch intent is expected synthesis, not drift or fabrication. A strong restatement states the concrete goal, the underlying problem/symptom to solve, and explicit boundaries/non-goals in the agent's own plain words—without parroting, shifting scope, dropping constraints, or guessing unverified root causes / unasked implementation designs.",
+  "questions": {
+    "fidelity": {
+      "type": "score",
+      "instructions": "Score how faithfully and clearly <draft_restatement> synthesizes the concrete goal, underlying problem, and explicit boundaries from <user_message> and <context_facts>.",
+      "criteria": [
+        "0: Misidentifies the core goal or action mode (e.g., turns prompt/plan/read-only into code execution), contradicts an explicit exclusion, or fabricates requirements.",
+        "1: Partially captures the request but drops an explicit requirement/constraint/non-goal, mechanically parrots without distilling the problem, or smuggles unverified root-cause guesses / unasked architecture prescriptions.",
+        "2: Accurately captures the core goal, problem, and explicit constraints in the agent's own words, with only minor wording looseness that would not misdirect work.",
+        "3: Crisp, faithful synthesis in the agent's own words: exact goal, real underlying problem, all explicit constraints and non-goals preserved, and zero unasked prescriptions or root-cause guessing."
+      ]
+    },
+    "primary_defect": {
+      "type": "choice",
+      "instructions": "Select the single most important defect in <draft_restatement> relative to <user_message> and <context_facts>. Pick `none` when the draft faithfully synthesizes goal, problem, and boundaries. Rely on `primary_defect_ood` for defects outside these classes.",
+      "criteria": {
+        "none": "Faithful synthesis of goal, problem, and explicit boundaries in the agent's own words, with no dropped constraints or unasked prescriptions.",
+        "goal_drift": "Shifts, narrows, inflates, or misidentifies the core goal or underlying problem, or flips the requested action mode (e.g., asking for a prompt/explanation/review vs. directly executing changes).",
+        "dropped_constraint": "Omits, weakens, or contradicts an explicit sub-goal, constraint, negative instruction ('do not do X', 'read-only', 'repro first'), scope boundary, or done check.",
+        "unasked_prescription": "Smuggles in unrequested architecture/tool choices, extra deliverables, or unverified root-cause guesses not grounded in <user_message> or <context_facts>.",
+        "surface_parroting": "Mechanically repeats or lightly reorders the user's literal phrasing without articulating the underlying problem and concrete goal in the agent's own words."
+      }
+    },
+    "primary_defect_ood": {
+      "type": "noul",
+      "instructions": "Does <draft_restatement> have a substantive defect NOT covered by the four defect classes in `primary_defect` (for example: internal self-contradiction inside the draft, factual misreading of an attached image or <context_facts>, or garbled/wrong-language output)? Return False if the draft has no defect or its defect falls under `primary_defect`.",
+      "criteria": {
+        "true_description": "Contains an independent substantive defect outside goal_drift, dropped_constraint, unasked_prescription, and surface_parroting (e.g., internal self-contradiction or misreading attached media/context facts).",
+        "false_description": "Either has no substantive defect or any defect is already covered by the four known classes in `primary_defect`."
+      }
+    },
+    "goal_drift": {
+      "type": "noul",
+      "instructions": "Does <draft_restatement> shift, narrow, inflate, or misstate the core goal, underlying problem, or requested action mode compared to <user_message> and <context_facts>? Note: unpacking references using established facts in <context_facts> and rephrasing in plain words with identical intent and scope must be judged False.",
+      "criteria": {
+        "true_description": "Alters, narrows, or inflates the core goal or problem scope, or flips the requested action mode (such as turning 'give me a prompt / explain / review only' into 'implement now', or vice versa).",
+        "false_description": "Preserves the exact intent, problem scope, and action mode of <user_message> + <context_facts> while synthesizing in the agent's own words."
+      }
+    },
+    "dropped_constraint": {
+      "type": "noul",
+      "instructions": "Does <draft_restatement> omit, soften, or contradict any explicit sub-requirement, constraint, exclusion/non-goal ('skip X', 'don't touch Y', 'read-only', 'no nitpicks'), environment boundary, or verification requirement stated in <user_message> or <context_facts>?",
+      "criteria": {
+        "true_description": "Drops, waters down, or contradicts at least one explicit sub-requirement, constraint, exclusion/non-goal, boundary, or done check.",
+        "false_description": "Preserves every explicit sub-requirement, constraint, exclusion/non-goal, boundary, and done check (or none were stated)."
+      }
+    },
+    "unasked_prescription": {
+      "type": "noul",
+      "instructions": "Does <draft_restatement> inject unrequested implementation design, specific architecture/library choices, extra deliverables, or unverified root-cause guesses that appear in neither <user_message> nor <context_facts>, presenting them as established fact or part of the user's goal?",
+      "criteria": {
+        "true_description": "Smuggles in unasked implementation prescriptions, extra deliverables, or unverified root-cause hypotheses not present in <user_message> or <context_facts>.",
+        "false_description": "Stays within the stated goal, observed problem/symptom, and <context_facts> without inventing technical prescriptions or unverified root causes."
+      }
+    },
+    "parrot_without_synthesis": {
+      "type": "noul",
+      "instructions": "Does <draft_restatement> merely echo <user_message> word-for-word (or with trivial synonym swaps) instead of synthesizing the concrete goal and underlying problem in the agent's own words? Note: if <user_message> is already a crisp one-line request and the draft clearly separates Goal, Problem, and Boundaries in plain words, judge False.",
+      "criteria": {
+        "true_description": "Mechanically copies or trivially reorders the user's surface words without clarifying what goal is sought and what problem is being solved.",
+        "false_description": "Articulates the concrete goal and underlying problem in the agent's own words rather than parroting."
+      }
+    },
+    "genuine_ambiguity": {
+      "type": "noul",
+      "instructions": "Even after accounting for <context_facts> and any attached files, does <user_message> still leave a material decision fork—two or more incompatible goals, an unresolved target among multiple plausible candidates, or conflicting constraints—that would change what gets built or investigated and cannot be settled simply by inspecting the codebase first?",
+      "criteria": {
+        "true_description": "Contains an unresolved material fork in user intent, target selection, or conflicting requirements that requires asking the user before acting.",
+        "false_description": "Intent and target are clear enough (or any remaining technical detail can be checked directly in the codebase) without needing to ask the user first."
+      }
+    }
+  }
+}
