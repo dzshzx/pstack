@@ -55,16 +55,16 @@ The upstream README is [further down this page](#pstack).
 
 These skills don't call other pstack skills, so each one works alone:
 
-`unslop`, `bro`, `how`, `why`, `tdd`, `typescript-best-practices`, `arena`, `pstack-swarm`, `interrogate`, `reflect`, `show-me-your-work`, `figure-it-out`, `automate-me`, `correct`, `benchmark-checklist`, `in-your-own-words`, `sharpen`, `reframe`, `statechart`
+`unslop`, `unslop-zh`, `bro`, `how`, `why`, `tdd`, `typescript-best-practices`, `arena`, `pstack-swarm`, `interrogate`, `reflect`, `show-me-your-work`, `figure-it-out`, `automate-me`, `correct`, `benchmark-checklist`, `in-your-own-words`, `sharpen`, `reframe`, `statechart`
 
 Some skills call other skills. Install these together:
 
 | Skill | Also install |
 |---|---|
 | `teach` | `how`, `why` |
-| `technical-writing` | `unslop` |
+| `technical-writing` | `unslop`, `unslop-zh` |
 | `architect` | `arena` |
-| `blast-radius` | `arena`, `how`, `why`, `unslop` |
+| `blast-radius` | `arena`, `how`, `why`, `unslop`, `unslop-zh` |
 | `create-verification-skill` | `maintain-verification-skill` |
 | `create-formal-verification-skill` | `maintain-formal-verification-skill`, `statechart` |
 | `no-prose` | `poteto-mode`, `principle-encode-lessons-in-structure` |
