@@ -170,21 +170,28 @@ func argString(v any) string {
 }
 
 // judge 按 d.ChildTool 的定义给出应派与判定；实跑过的每一组模型与档位都要符合。
+// 对省略 frontmatter model 而由调用期 Model 参数锁定的 Antigravity 子代理，同时核对 d.Override。
 func judge(d *Dispatch, defs Defs, parent modelRun) {
 	w, ok := defs[d.ChildTool][d.Type]
 	if ok {
 		d.Want = w.String()
 	}
+	callMismatch := ok && d.ChildTool == Antigravity && d.Via == "native" && !w.matchesAgyCallModel(d.Override)
 	switch {
 	case len(d.Runs) == 0:
 		d.Verdict = verdictMissing
 		if !ok {
 			d.Verdict = verdictOther
+		} else if callMismatch {
+			d.Verdict = verdictMismatch
 		}
 	case !ok:
 		d.Verdict = verdictOther
 	default:
 		d.Verdict = verdictOK
+		if callMismatch {
+			d.Verdict = verdictMismatch
+		}
 		for _, r := range d.Runs {
 			if !w.matches(d.ChildTool, r.model, r.effort, parent) {
 				d.Verdict = verdictMismatch

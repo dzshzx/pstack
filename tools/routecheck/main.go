@@ -45,6 +45,7 @@ func run(args []string, stdout io.Writer) error {
 	claudeHome := fs.String("claude-home", filepath.Join(home, ".claude"), "")
 	codexHome := fs.String("codex-home", envOr("CODEX_HOME", filepath.Join(home, ".codex")), "")
 	agyHome := fs.String("agy-home", envOr("AGY_HOME", filepath.Join(home, ".gemini/antigravity-cli")), "")
+	agyProxy := fs.String("agy-proxy", defaultAgyProxy(home), "agy-proxy 程序（探测本地档位覆写）；空字符串表示不探测守护进程")
 	helper := fs.String("zeta-helper", defaultHelper(home), "zeta-helper 程序；空字符串表示不算花费")
 	triggers := fs.Bool("triggers", false, "另统计会派多席位的 pstack 入口各被多少个主会话触发")
 	all := fs.Bool("all", false, "列出全部派发，不只列 pstack 类型与跨厂商席位")
@@ -69,6 +70,7 @@ func run(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	applyAgyTierOverrides(defs, resolveAgyTierOverrides(*agyProxy))
 	seats, err := loadSeats(*defsDir)
 	if err != nil {
 		return err
@@ -286,4 +288,51 @@ func defaultHelper(home string) string {
 		return p
 	}
 	return ""
+}
+
+// defaultAgyProxy 先找 PATH 里的 agy-proxy，再找 ~/.local/bin/agy-proxy。
+func defaultAgyProxy(home string) string {
+	if p, err := exec.LookPath("agy-proxy"); err == nil {
+		return p
+	}
+	p := filepath.Join(home, ".local", "bin", "agy-proxy")
+	if _, err := os.Stat(p); err == nil {
+		return p
+	}
+	return ""
+}
+
+// resolveAgyTierOverrides 先从运行中的 agy-proxy status --json 读取 tier_overrides（若可用），
+// 再叠加当前进程环境变量 AGY_PROXY_TIER_{PRO,FLASH,FLASH_LITE}。
+func resolveAgyTierOverrides(proxyBin string) map[string]string {
+	out := map[string]string{}
+	if proxyBin != "" {
+		if raw, err := exec.Command(proxyBin, "status", "--json").Output(); err == nil {
+			parseAgyProxyTierStatus(raw, out)
+		}
+	}
+	for tier, envKey := range map[string]string{
+		"pro":        "AGY_PROXY_TIER_PRO",
+		"flash":      "AGY_PROXY_TIER_FLASH",
+		"flash_lite": "AGY_PROXY_TIER_FLASH_LITE",
+	} {
+		if v, ok := os.LookupEnv(envKey); ok {
+			out[tier] = v
+		}
+	}
+	return out
+}
+
+func parseAgyProxyTierStatus(raw []byte, dst map[string]string) {
+	var st struct {
+		TierOverrides map[string][]string `json:"tier_overrides"`
+	}
+	if json.Unmarshal(raw, &st) != nil {
+		return
+	}
+	for tier, list := range st.TierOverrides {
+		if len(list) > 0 {
+			dst[tier] = strings.Join(list, ",")
+		}
+	}
 }

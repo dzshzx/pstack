@@ -22,7 +22,7 @@ If `invoke_subagent` cannot find a `pstack-*` type, the link is missing. Tell th
 | --- | --- | --- | --- |
 | Implement: code, bug fixes, perf, prose, judgment | `pstack-implement` | `pro` | Gemini Helium xhigh |
 | Verify: tests, result checks, mechanical edits, parallel checks | `pstack-verify` | `pro` | Gemini Helium xhigh |
-| Read: large files, logs, transcripts | `pstack-read` | `flash` | Gemini Helium high |
+| Read: large files, logs, transcripts | `pstack-read` | `flash` | Gemini 4 Hydrogen high |
 | Panel alt: third seat | `pstack-panel-alt` | `Model: "Gemini Neon (XHigh)"` | Gemini 4 Neon xhigh |
 
 When delegating source research (single-repo or cross-repo) to `pstack-read` (`flash`), require verbatim `file:line` quotes and verify critical paths in the main thread before citing them in a report or putting them into a plan.

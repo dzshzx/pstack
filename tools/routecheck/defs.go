@@ -23,19 +23,21 @@ var tools = []Tool{ClaudeCode, Codex, Antigravity}
 // Claude Code 写系列别名（opus、sonnet、haiku、fable）。
 // Antigravity 定义为 `inherit` 的代理只置 Inherit，跟随父会话。
 type Want struct {
-	Model   string
-	Effort  string
-	Inherit bool
+	Model     string
+	Effort    string
+	Tier      string
+	CallModel string
+	Inherit   bool
 }
 
 // Defs 按工具列出 pstack 的子代理类型及其应跑的模型。
 type Defs map[Tool]map[string]Want
 
-// agyTiers 是 Antigravity 服务端为自定义代理各档位实际下发的模型与思考档位
-// （抓包所得；档位名本身不进请求，升级后要重新抓包核对）。
+// agyTiers 是 Antigravity 服务端为自定义代理各档位实际下发的默认模型与思考档位
+// （抓包所得；档位名本身不进请求，本地经 agy-proxy 覆写时由 applyAgyTierOverrides 叠加）。
 var agyTiers = map[string]Want{
 	"flash_lite": {Model: "gemini-3.5-flash-lite", Effort: "low"},
-	"flash":      {Model: "gemini-helium-tiered-high", Effort: "high"},
+	"flash":      {Model: "gemini-4-hydrogen-tiered-high", Effort: "high"},
 	"pro":        {Model: "gemini-helium-tiered-xhigh", Effort: "xhigh"},
 	"inherit":    {Inherit: true},
 }
@@ -43,7 +45,11 @@ var agyTiers = map[string]Want{
 // agyCallModels 是 Antigravity 自定义代理因 frontmatter 仅接受档位名而省略 model 字段、
 // 改由父会话 invoke_subagent 显式传 Model 参数锁定的模型与思考档位。
 var agyCallModels = map[string]Want{
-	"pstack-panel-alt": {Model: "gemini-4-neon-xhigh", Effort: "xhigh"},
+	"pstack-panel-alt": {
+		Model:     "gemini-4-neon-xhigh",
+		Effort:    "xhigh",
+		CallModel: "Gemini Neon (XHigh)",
+	},
 }
 
 // loadDefs 读 poteto-mode 的 harness 目录下三种子代理定义：
@@ -91,6 +97,7 @@ func loadDefs(root string) (Defs, error) {
 					if !ok {
 						return nil, fmt.Errorf("%s: unknown Antigravity tier %q", f, kv["model"])
 					}
+					w.Tier = kv["model"]
 				}
 			}
 			if !w.Inherit && (w.Model == "" || w.Effort == "") {
@@ -170,4 +177,39 @@ func (w Want) String() string {
 		return "inherit"
 	}
 	return w.Model + " " + w.Effort
+}
+
+func (w Want) matchesAgyCallModel(override string) bool {
+	if w.CallModel == "" {
+		return true
+	}
+	return override == "Model="+w.CallModel || override == "Model="+w.Model
+}
+
+// applyAgyTierOverrides 将本地代理（如 agy-proxy）配置的档位覆写叠加到 Antigravity 期望表。
+// overrides 的键为 "pro"、"flash"、"flash_lite"，值可为逗号分隔的模型列表（取首项）。
+func applyAgyTierOverrides(defs Defs, overrides map[string]string) {
+	if len(overrides) == 0 {
+		return
+	}
+	for name, w := range defs[Antigravity] {
+		if w.Tier == "" {
+			continue
+		}
+		id := firstModelID(overrides[w.Tier])
+		if eff := agyEffort(id); id != "" && eff != "" {
+			w.Model = id
+			w.Effort = eff
+			defs[Antigravity][name] = w
+		}
+	}
+}
+
+func firstModelID(raw string) string {
+	for part := range strings.SplitSeq(raw, ",") {
+		if id := strings.TrimSpace(part); id != "" {
+			return id
+		}
+	}
+	return ""
 }

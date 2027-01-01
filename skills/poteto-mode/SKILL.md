@@ -83,7 +83,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Spawn every subagent by role, through the agent types in your harness file** (see **Harness**). Each type pins its model and effort, so never pass `model` or `effort`, and never spawn a general-purpose subagent for playbook work. Routed workflow skills (`arena`, `interrogate`, `swarm`, `show-me-your-work`) name the role or panel they need. Respect it.
+**Spawn every subagent by role, through the agent types in your harness file** (see **Harness**). Each type fixes its model and effort per your harness file, so never pass `model` or `effort` unless your harness file explicitly requires a call-time model parameter for that type, and never spawn a general-purpose subagent for playbook work. Routed workflow skills (`arena`, `interrogate`, `swarm`, `show-me-your-work`) name the role or panel they need. Respect it.
 
 - Code, prose, and judgment: the implement role.
 - Verification, mechanical edits, and parallel checks: the verify role.
