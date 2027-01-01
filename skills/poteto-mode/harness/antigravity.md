@@ -10,28 +10,29 @@ The agent types live in `<harness>/antigravity/agents/`. Antigravity loads them 
 ln -sf <harness>/antigravity/agents/*.md ~/.gemini/config/agents/
 ```
 
-These files inherit your rules, skills, MCP servers, and hooks. To trim a delegate's context with `inheritCustomizations: false` and `excludeDefaultComponents: true`, install a copy with those keys and list your own `hooks:` in it, since such a delegate no longer runs the main session's hooks. Keep `model` and `tools` as they are here.
+These files inherit your rules, skills, MCP servers, and hooks. To trim a delegate's context with `inheritCustomizations: false` and `excludeDefaultComponents: true`, install a copy with those keys and list your own `hooks:` in it, since such a delegate no longer runs the main session's hooks. Keep `model` (or its intentional omission on `pstack-panel-alt`) and `tools` as they are here.
 
 If `invoke_subagent` cannot find a `pstack-*` type, the link is missing. Tell the user to run the line above. Do not substitute `self`.
 
 ## Roles
 
-Each role is an agent type whose `model` tier is fixed in its file. Antigravity ignores `Model` on a typed spawn, so leave it out. Spawn with `invoke_subagent`, `TypeName`, `Role`, and `Prompt`.
+`pstack-implement`, `pstack-verify`, and `pstack-read` fix their `model` tier in frontmatter; Antigravity ignores `Model` when frontmatter sets `model`, so leave `Model` out for them. Because Antigravity frontmatter only accepts `flash_lite`, `flash`, `pro`, or `inherit`, `pstack-panel-alt` omits `model` in frontmatter—always pass `Model: "Gemini Neon (XHigh)"` when spawning `pstack-panel-alt`. Spawn with `invoke_subagent`, `TypeName`, `Role`, and `Prompt` (plus `Model: "Gemini Neon (XHigh)"` on `pstack-panel-alt`).
 
-| Role | `TypeName` | Tier | Runs on |
+| Role | `TypeName` | Tier / `Model` | Runs on |
 | --- | --- | --- | --- |
-| Implement: code, bug fixes, perf, prose, judgment | `pstack-implement` | `pro` | Gemini 4 Hydrogen xhigh |
-| Verify: tests, result checks, mechanical edits, parallel checks | `pstack-verify` | `flash` | Gemini 4 Hydrogen high |
-| Read: large files, logs, transcripts | `pstack-read` | `flash_lite` | Gemini 3.5 Flash Lite |
+| Implement: code, bug fixes, perf, prose, judgment | `pstack-implement` | `pro` | Gemini Helium xhigh |
+| Verify: tests, result checks, mechanical edits, parallel checks | `pstack-verify` | `pro` | Gemini Helium xhigh |
+| Read: large files, logs, transcripts | `pstack-read` | `flash` | Gemini Helium high |
+| Panel alt: third seat | `pstack-panel-alt` | `Model: "Gemini Neon (XHigh)"` | Gemini 4 Neon xhigh |
 
-When delegating source research (single-repo or cross-repo) to `pstack-read` (`flash_lite`), require verbatim `file:line` quotes and verify critical paths in the main thread before citing them in a report or putting them into a plan.
+When delegating source research (single-repo or cross-repo) to `pstack-read` (`flash`), require verbatim `file:line` quotes and verify critical paths in the main thread before citing them in a report or putting them into a plan.
 
 ## Panels
 
 | Panel | Seats |
 | --- | --- |
 | Arena candidates | `pstack-implement`, seat `codex-sol-high --role arena --write`, seat `claude-fable-low --role arena --write` |
-| Review panel, such as interrogate adversaries | `pstack-implement`, seat `codex-sol-high --role review --write`, `pstack-panel-alt` (`inherit`, your own model) |
+| Review panel, such as interrogate adversaries | `pstack-implement`, seat `codex-sol-high --role review --write`, `pstack-panel-alt` (`Model: "Gemini Neon (XHigh)"`) |
 | Blind judge (arena Phase C, the eval playbook, no-prose) | seat `codex-astra-high --role judge` |
 | Final check (show-me-your-work) and any second opinion | seat `codex-astra-high --role check` |
 

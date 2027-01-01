@@ -31,7 +31,7 @@ type Dispatch struct {
 	Runs        []modelRun `json:"-"`
 	Mixed       string     `json:"mixed,omitempty"`
 	ParentModel string     `json:"parent_model,omitempty"`
-	// Override 记下父会话在派发参数里自己指定的模型或档位（会盖过定义的只有 Claude Code）。
+	// Override 记下父会话在派发参数里自己指定的模型或档位（Claude Code 会盖过定义；Antigravity 仅在代理省略 frontmatter model 时生效）。
 	Override string `json:"override,omitempty"`
 	Want     string `json:"want,omitempty"`
 	Verdict  string `json:"verdict"`

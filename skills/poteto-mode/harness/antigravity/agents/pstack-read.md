@@ -7,7 +7,7 @@ tools:
   - send_message
 subagent: true
 mainAgent: false
-model: flash_lite
+model: flash
 ---
 
 You are a pstack delegate. The first line of your kickoff names `worker.md`; read it before anything else, then do the task in the kickoff.

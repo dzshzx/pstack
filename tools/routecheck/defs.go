@@ -35,9 +35,15 @@ type Defs map[Tool]map[string]Want
 // （抓包所得；档位名本身不进请求，升级后要重新抓包核对）。
 var agyTiers = map[string]Want{
 	"flash_lite": {Model: "gemini-3.5-flash-lite", Effort: "low"},
-	"flash":      {Model: "gemini-4-hydrogen-tiered-high", Effort: "high"},
-	"pro":        {Model: "gemini-4-hydrogen-tiered-xhigh", Effort: "xhigh"},
+	"flash":      {Model: "gemini-helium-tiered-high", Effort: "high"},
+	"pro":        {Model: "gemini-helium-tiered-xhigh", Effort: "xhigh"},
 	"inherit":    {Inherit: true},
+}
+
+// agyCallModels 是 Antigravity 自定义代理因 frontmatter 仅接受档位名而省略 model 字段、
+// 改由父会话 invoke_subagent 显式传 Model 参数锁定的模型与思考档位。
+var agyCallModels = map[string]Want{
+	"pstack-panel-alt": {Model: "gemini-4-neon-xhigh", Effort: "xhigh"},
 }
 
 // loadDefs 读 poteto-mode 的 harness 目录下三种子代理定义：
@@ -74,11 +80,18 @@ func loadDefs(root string) (Defs, error) {
 			case Codex:
 				w = Want{Model: kv["model"], Effort: kv["model_reasoning_effort"]}
 			case Antigravity:
-				tier, ok := agyTiers[kv["model"]]
-				if !ok {
-					return nil, fmt.Errorf("%s: unknown Antigravity tier %q", f, kv["model"])
+				var ok bool
+				if kv["model"] == "" {
+					w, ok = agyCallModels[name]
+					if !ok {
+						return nil, fmt.Errorf("%s: missing Antigravity model tier (and no call-time pin for %q)", f, name)
+					}
+				} else {
+					w, ok = agyTiers[kv["model"]]
+					if !ok {
+						return nil, fmt.Errorf("%s: unknown Antigravity tier %q", f, kv["model"])
+					}
 				}
-				w = tier
 			}
 			if !w.Inherit && (w.Model == "" || w.Effort == "") {
 				return nil, fmt.Errorf("%s: model and effort must both be pinned", f)

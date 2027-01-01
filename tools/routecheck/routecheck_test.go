@@ -23,8 +23,10 @@ func defsFixture(t *testing.T) string {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "claude-code/agents/pstack-verify.md"), "---\nname: pstack-verify\nmodel: opus\neffort: medium\n---\nbody: not a key\n")
 	write(t, filepath.Join(root, "codex/agents/pstack-read.toml"), "name = \"pstack-read\"\nmodel = \"gpt-6.1-terra\"\nmodel_reasoning_effort = \"medium\"\ndeveloper_instructions = \"\"\"\nmodel = \"not-this\"\n\"\"\"\n")
-	write(t, filepath.Join(root, "antigravity/agents/pstack-verify.md"), "---\nname: pstack-verify\ntools:\n  - read_file\nmodel: flash\n---\n")
-	write(t, filepath.Join(root, "antigravity/agents/pstack-panel-alt.md"), "---\nname: pstack-panel-alt\nmodel: inherit\n---\n")
+	write(t, filepath.Join(root, "antigravity/agents/pstack-verify.md"), "---\nname: pstack-verify\ntools:\n  - read_file\nmodel: pro\n---\n")
+	write(t, filepath.Join(root, "antigravity/agents/pstack-read.md"), "---\nname: pstack-read\ntools:\n  - read_file\nmodel: flash\n---\n")
+	write(t, filepath.Join(root, "antigravity/agents/pstack-panel-alt.md"), "---\nname: pstack-panel-alt\ntools:\n  - read_file\n---\n")
+	write(t, filepath.Join(root, "antigravity/agents/pstack-inherit.md"), "---\nname: pstack-inherit\nmodel: inherit\n---\n")
 	write(t, filepath.Join(root, "seat/seats.json"), `{"seats":{"codex-astra-high":{"tool":"codex","model":"gpt-6.2-astra","effort":"high"}}}`)
 	return root
 }
@@ -39,10 +41,16 @@ func TestLoadDefsReadsPinsAndSkipsMultilineBodies(t *testing.T) {
 	if got := defs[Codex]["pstack-read"]; got.Model != "gpt-6.1-terra" || got.Effort != "medium" {
 		t.Fatalf("Codex 定义读错：%+v", got)
 	}
-	if got := defs[Antigravity]["pstack-verify"]; got.Model != "gemini-4-hydrogen-tiered-high" {
-		t.Fatalf("flash 档应对应 Hydrogen tiered high：%+v", got)
+	if got := defs[Antigravity]["pstack-verify"]; got.Model != "gemini-helium-tiered-xhigh" || got.Effort != "xhigh" {
+		t.Fatalf("pro 档应对应 Helium tiered xhigh：%+v", got)
 	}
-	if !defs[Antigravity]["pstack-panel-alt"].Inherit {
+	if got := defs[Antigravity]["pstack-read"]; got.Model != "gemini-helium-tiered-high" || got.Effort != "high" {
+		t.Fatalf("flash 档应对应 Helium tiered high：%+v", got)
+	}
+	if got := defs[Antigravity]["pstack-panel-alt"]; got.Model != "gemini-4-neon-xhigh" || got.Effort != "xhigh" {
+		t.Fatalf("省略 frontmatter model 的 pstack-panel-alt 应锁定 Neon xhigh：%+v", got)
+	}
+	if !defs[Antigravity]["pstack-inherit"].Inherit {
 		t.Fatal("inherit 档应跟随父会话")
 	}
 }
@@ -128,24 +136,31 @@ func TestAgyDispatchesPairByCallIDAndDecodeQuotedArgs(t *testing.T) {
 		parent = "11111111-1111-4111-8111-111111111111"
 		c1     = "22222222-2222-4222-8222-222222222222"
 		c2     = "33333333-3333-4333-8333-333333333333"
+		c3     = "44444444-4444-4444-8444-444444444444"
 	)
-	// 两个调用的回执倒序到达，中间还插了另一个规划步；新格式参数值再编码了一次。
+	// 调用回执倒序到达，中间还插了另一个规划步；新格式参数值再编码了一次。
 	write(t, logs(parent), strings.Join([]string{
-		`{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:00:00Z","model":"gemini-4-neon-high","tool_calls":[` +
+		`{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:00:00Z","model":"gemini-4-carbon-medium","tool_calls":[` +
 			`{"id":"k1","name":"invoke_subagent","args":{"TypeName":"\"pstack-verify\""}},` +
-			`{"id":"k2","name":"invoke_subagent","args":{"TypeName":"pstack-panel-alt","Model":"pro"}}]}`,
-		`{"type":"PLANNER_RESPONSE","model":"gemini-4-neon-high","tool_calls":[]}`,
+			`{"id":"k2","name":"invoke_subagent","args":{"TypeName":"pstack-panel-alt","Model":"Gemini Neon (XHigh)"}},` +
+			`{"id":"k3","name":"invoke_subagent","args":{"TypeName":"pstack-inherit","Model":"pro"}}]}`,
+		`{"type":"PLANNER_RESPONSE","model":"gemini-4-carbon-medium","tool_calls":[]}`,
+		created("k3", c3),
 		created("k2", c2),
 		created("k1", c1),
 	}, "\n")+"\n")
-	write(t, logs(c1), `{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:01:00Z","model":"gemini-4-hydrogen-tiered-high"}`+"\n")
-	write(t, logs(c2), `{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:01:00Z","model":"gemini-4-neon-high"}`+"\n")
+	write(t, logs(c1), `{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:01:00Z","model":"gemini-helium-tiered-xhigh"}`+"\n")
+	write(t, logs(c2), `{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:01:00Z","model":"gemini-4-neon-xhigh"}`+"\n")
+	write(t, logs(c3), `{"type":"PLANNER_RESPONSE","created_at":"2026-12-10T00:01:00Z","model":"gemini-4-carbon-medium"}`+"\n")
 
 	got := byType(agyDispatches(agySessions(home, win), win, defs))
 	if d := got["pstack-verify/"+c1]; d.Verdict != verdictOK {
-		t.Errorf("flash 档子代理应符合：%+v", d)
+		t.Errorf("pro 档子代理应符合：%+v", d)
 	}
-	if d := got["pstack-panel-alt/"+c2]; d.Verdict != verdictOK || d.Override != "Model=pro" {
+	if d := got["pstack-panel-alt/"+c2]; d.Verdict != verdictOK || d.Override != "Model=Gemini Neon (XHigh)" {
+		t.Errorf("显式传 Gemini Neon (XHigh) 的 pstack-panel-alt 应符合：%+v", d)
+	}
+	if d := got["pstack-inherit/"+c3]; d.Verdict != verdictOK || d.Override != "Model=pro" {
 		t.Errorf("inherit 档跟随父会话模型应符合，并记下被忽略的 Model：%+v", d)
 	}
 }
