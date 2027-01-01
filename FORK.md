@@ -4,7 +4,7 @@
 
 - 子代理按角色派发，模型与推理档位写死在 `skills/poteto-mode/harness/<工具>/agents/` 的定义里；三份 harness 文件（`skills/poteto-mode/harness/{claude-code,codex,antigravity}.md`）各管一个工具，互不牵连。
 - 跨厂商席位（赛马、评审小组、盲评、收尾复核里调另一家模型）由 `skills/poteto-mode/harness/seat` 执行，席位与退路顺序在其中的 `seats.json`。
-- 每个技能 frontmatter 的 description 是中文，供三个工具的技能菜单显示；正文仍为英文。
+- 每个技能 frontmatter 的 description 是中文，供三个工具的技能菜单显示；除新增的中文专用去 AI 腔技能 `skills/unslop-zh/` 外，正文仍为英文。
 - 各显式触发技能的 frontmatter 保留 `disable-model-invocation: true`，仅显式点名时触发（经 `claude -p` / Zeta 发消息时须将 `/<skill>` 放在消息开头）；Codex 侧对应的 `agents/openai.yaml` 由 `mirror-assets/codex-policy.py` 同步。
 - `skills/in-your-own-words/` 默认开启 `decision-2`（`agent-hooks decide-run` + `references/rubric.json`）复述保真自检与真歧义探测；宿主缺少 `agent-hooks` 时自动跳过并回退纯复述。
 - 删去了 Cursor、Pi、OpenCode 的支持内容。
